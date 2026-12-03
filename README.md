@@ -81,6 +81,11 @@ these is happening.
   with their names: Playing (Loop, speed, Subtitles), Picture (Picture, Turn, camera RAW resolution, Save frame) and
   Sound. Each opens its window right over its own button. The side's four panels (Queue, Info, Scopes, Notes) are tabs
   in the top row: a tab opens the side on it, the open tab closes the side. Nothing hides behind ⋯ any more.
+- **Slow motion** (0.7.1, only on Blackmagic RAW and RED clips, in the Picture group): a clip shot off-speed plays its
+  picture slow and its sound in real time; a press plays the picture ×2, again ×4 (and, when the sound tells it, the
+  exact ratio, e.g. ×2.5), the sound as it was recorded, so they meet. The bar, the length and the frame steps follow;
+  the timecode still counts the clip's own frames. A clip whose picture is clearly longer than its sound says so when it
+  opens. The choice stays with the clip in the list.
 - **Mini player** (0.7.0; Cmd/Ctrl+Shift+M, or the button beside the bezel): RoarPlay becomes one small line at the foot
   of the screen on the right, over the other windows: the cover (or a small copy of the picture), the name, the time,
   previous, play, next and the way back, with a thin line along its foot to seek. Its width can be dragged. Dragging

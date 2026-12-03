@@ -65,6 +65,8 @@ goes through `t()` or a data-i18n attribute and gets its Greek.
 - 0.7.0 (Alex, 3 Dec): every tool in sight, in groups (no ⋯): the transport row, then .toolbar with Playing / Picture /
   Sound (.tgroup of .tb pills with their words); the side's tabs in the top row. A new tool goes into one of those groups.
   The mini player: body.mini, #mini, renderer.js setMini, main.js 'mini' and the 'resized' -> want-mini below 480 x 300.
+- Slow motion (Alex, 3 Dec, 0.7.1): only camera RAW clips; #picSpeed sets info.braw.k, fps = fps0 × k, so picture, bar
+  and length are k times shorter while the real-time sound stays; timecode counts at fps0 (braw.fps0).
 - Licences (Alex, 3 Dec): licenses/EULA.txt (RoarPlay's own terms, which the RED SDK licence requires: no redistribution, no reverse engineering, ownership kept by us and our suppliers, no warranty, limited liability, other RED software under its own licence) and licenses/NOTICES.txt (FFmpeg, Blackmagic RAW, RED R3D, Electron, Jost) ship in Resources/licenses with ffmpeg.txt. Never publish the RED SDK licence text (it is confidential) and never market RoarPlay with RED's or Blackmagic's names.
 - Signing: the Mac build is signed with Developer ID and notarized (scripts/devid.py, the ASC_* secrets, as RoarMe and RoarMail); it opens with no warning.
 - Releases: bump `version` in package.json, tag `vX.Y.Z`, push the tag (.github/workflows/desktop.yml); the release's
