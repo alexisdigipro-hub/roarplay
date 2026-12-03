@@ -29,6 +29,9 @@ const EL = {
   'Save frame': 'Καρέ', 'Previous file': 'Προηγούμενο αρχείο', 'Next file': 'Επόμενο αρχείο', 'Mini player': 'Μίνι player', 'Drop a file here to play': 'Ρίξε ένα αρχείο εδώ',
   'Mini player: one small line at the edge of the screen (Cmd/Ctrl+Shift+M)': 'Μίνι player: μια μικρή γραμμή στην άκρη της οθόνης (Cmd/Ctrl+Shift+M)',
   'Back to the full window (Cmd/Ctrl+Shift+M)': 'Πίσω στο κανονικό παράθυρο (Cmd/Ctrl+Shift+M)',
+  'Slow motion': 'Slow motion', 'Slow motion: the picture plays faster, the sound as it is, so they meet': 'Slow motion: η εικόνα παίζει πιο γρήγορα, ο ήχος όπως είναι, για να συμπέσουν',
+  'The picture at its own speed': 'Η εικόνα στη δική της ταχύτητα', 'The picture ×{k}, the sound as recorded': 'Η εικόνα ×{k}, ο ήχος όπως γράφτηκε',
+  'Shot in slow motion: the picture is {r}× longer than its sound. Slow motion makes them meet.': 'Γυρισμένο slow motion: η εικόνα είναι {r}× μεγαλύτερη από τον ήχο. Το Slow motion τα κάνει να συμπέσουν.',
   'The app': 'Η εφαρμογή', 'The window': 'Το παράθυρο', 'While it plays': 'Όσο παίζει', 'The small bezel': 'Το μικρό bezel', 'Camera RAW': 'Camera RAW',
   'RoarPlay opens as you left it: the window, the side and its tab, the sound, the speed.': 'Το RoarPlay ανοίγει όπως το άφησες: το παράθυρο, η πλευρά και η καρτέλα της, ο ήχος, η ταχύτητα.',
   'Turn the picture 90°': 'Γύρνα την εικόνα 90°', 'Camera RAW: Auto, Full, Half or Low resolution while it plays': 'Camera RAW: αυτόματη, πλήρης, μισή ή χαμηλή ανάλυση ενώ παίζει', 'Auto': 'Auto', 'Blackmagic RAW is decoded by': 'Το Blackmagic RAW αποκωδικοποιείται από', 'The graphics chip (Metal), as DaVinci Resolve does, or the processor. If a clip stutters, try the other.': 'Την κάρτα γραφικών (Metal), όπως το DaVinci Resolve, ή τον επεξεργαστή. Αν ένα κλιπ κολλάει, δοκίμασε το άλλο.', 'Graphics': 'Κάρτα γραφικών', 'Processor': 'Επεξεργαστής', 'Full': 'Full', 'Half': 'Half', 'Low': 'Low',
@@ -284,6 +287,7 @@ async function load(item, { autoplay = true, at = null, track = 0, mode = null }
   if (hasPicture() && item.info.video.width) fitWindowFor(item.info.video.width / item.info.video.height, true);
   await startAt(main, at, autoplay);
   if (token !== loadToken) return;
+  { const r = slowRatio(item.info); if (r && !(item.info.braw.k > 1) && !item.slowTold) { item.slowTold = true; toast(esc(t('Shot in slow motion: the picture is {r}× longer than its sound. Slow motion makes them meet.', { r }))); } }
   loadSubtitles(token);
   if (B.cur) syncB(true);
 }
@@ -301,7 +305,7 @@ async function startAt(pl, at, play) {
   const token = ++pl.startToken;
   const c = pl.cur, el = pl.v;
   const live = () => token === pl.startToken && pl.cur === c;
-  if (pl === main) { showSpin(true); showRawRes(); }
+  if (pl === main) { showSpin(true); showRawRes(); showPicSpeed(); }
   if (c.mode === 'native') {
     closeMse(pl);
     if (el.src !== c.item.url) el.src = c.item.url;
@@ -635,9 +639,11 @@ function clockText(tm) {
   const f = fps();
   if (S.clockMode === 'time') return fmtTime(tm);
   if (S.clockMode === 'frames') return String(Math.max(0, frameOf(tm)));
+  // a camera clip with its picture sped up (Slow motion) still counts its frames at the clip's own rate
+  const f0 = cur?.info?.braw?.fps0 || f;
   const base = cur?.info?.timecode || '00:00:00:00';
-  const drop = isDrop(f, base);
-  return framesToTc(tcToFrames(base, f, drop) + Math.max(0, frameOf(tm)), f, drop);
+  const drop = isDrop(f0, base);
+  return framesToTc(tcToFrames(base, f0, drop) + Math.max(0, frameOf(tm)), f0, drop);
 }
 const EL_tc = $('#tc'), EL_done = $('#done'), EL_head = $('#head'), EL_buf = $('#buf'), EL_len = $('#len'), EL_bzTc = $('#bzTc');
 let lastClock = '';
@@ -1205,6 +1211,49 @@ $('#rawRes').addEventListener('click', () => {
   S.rawRes = RAW_RES[(i + 1) % RAW_RES.length][0]; save(); showRawRes();
   if (main.cur?.info?.braw) { const at = pos(), p = !v.paused; startAt(main, at, p); }
 });
+/* Slow motion (Alex, 3 Dec: "Blackmagic and RED clips are sometimes shot slow motion: the picture plays slow, the sound
+   in real time; a button only on those two that plays the picture ×2 and leaves the sound, so they meet"): the clip's
+   frames are handed on at k times its rate (b.fps = fps0 × k), so the picture, the bar and the length are k times
+   shorter and the sound, which the camera recorded in real time, meets them. Only BRAW and R3D clips; the choice
+   stays with the clip in the list. The press cycles ×1, ×2, ×4 and, when the sound tells it, the exact ratio. */
+function slowRatio(info) {
+  const b = info?.braw, a = b?.audio;
+  if (!b || !a?.samples || !a.rate) return 0;
+  const r = (b.frames / (b.fps0 || b.fps)) / (a.samples / a.rate);
+  return r > 1.2 && r < 12 ? Math.round(r * 100) / 100 : 0;
+}
+function picSpeeds(info) {
+  const list = [1, 2, 4], r = slowRatio(info);
+  if (r && !list.some((x) => Math.abs(x - r) < 0.05)) list.push(r);
+  return list.sort((x, y) => x - y);
+}
+function showPicSpeed() {
+  const b = $('#picSpeed'), info = main.cur?.info, raw = !!info?.braw;
+  b.hidden = !raw;
+  if (!raw) return;
+  const k = info.braw.k || 1;
+  $('#picSpeedW').textContent = `${t('Slow motion')} ×${k}`;
+  b.classList.toggle('on', k !== 1);
+}
+function setPicSpeed(k) {
+  const info = main.cur?.info, b = info?.braw;
+  if (!b) return;
+  b.fps0 = b.fps0 || b.fps;
+  const frame = Math.max(0, Math.round(pos() * b.fps)), play = !v.paused;
+  const inF = inPt != null ? inPt * b.fps : null, outF = outPt != null ? outPt * b.fps : null;
+  b.k = k; b.fps = b.fps0 * k; info.video.fps = b.fps; info.duration = b.frames / b.fps;
+  if (inF != null) inPt = inF / b.fps;
+  if (outF != null) outPt = outF / b.fps;
+  showPicSpeed(); drawRange(); drawFacts();
+  thumbs.clear();
+  toast(esc(k === 1 ? t('The picture at its own speed') : t('The picture ×{k}, the sound as recorded', { k })));
+  startAt(main, frame / b.fps, play);
+}
+$('#picSpeed').addEventListener('click', () => {
+  const info = main.cur?.info; if (!info?.braw) return;
+  const list = picSpeeds(info), i = list.findIndex((x) => x === (info.braw.k || 1));
+  setPicSpeed(list[(i + 1) % list.length]);
+});
 // a quarter turn at a press, beside the Picture button (Alex, 1 Nov: "I miss a button to turn the picture")
 $('#rotBtn').addEventListener('click', () => {
   S.rot = (S.rot + 90) % 360; save(); applyPicture(); fitWindow(true);
@@ -1756,7 +1805,7 @@ const csvCell = (x) => `"${String(x ?? '').replace(/"/g, '""')}"`;
 $('#notesCsv').addEventListener('click', async () => {
   const n = noteOf(); if (!n) return;
   const rows = [['File', 'Rating', 'Timecode', 'Time', 'Frame', 'Note'].map(csvCell).join(',')];
-  const base = cur.info.timecode || '00:00:00:00', f = fps(), drop = isDrop(f, base);
+  const base = cur.info.timecode || '00:00:00:00', f = cur.info.braw?.fps0 || fps(), drop = isDrop(f, base);
   for (const m of n.marks) rows.push([cur.item.name, n.rating, framesToTc(tcToFrames(base, f, drop) + Math.max(0, frameOf(m.t)), f, drop), fmtTime(m.t), frameOf(m.t), m.text].map(csvCell).join(','));
   if (!n.marks.length) rows.push([cur.item.name, n.rating, '', '', '', ''].map(csvCell).join(','));
   const p = await window.api.saveText({ name: `${cur.item.name} notes.csv`, text: '﻿' + rows.join('\r\n') + '\r\n', ext: 'csv', lang: S.lang });
@@ -1765,7 +1814,7 @@ $('#notesCsv').addEventListener('click', async () => {
 // an EDL with marker comments, as DaVinci Resolve imports them (Timeline > Import > Timeline markers from EDL)
 $('#notesEdl').addEventListener('click', async () => {
   const n = noteOf(); if (!n) return;
-  const base = cur.info.timecode || '01:00:00:00', f = fps(), drop = isDrop(f, base);
+  const base = cur.info.timecode || '01:00:00:00', f = cur.info.braw?.fps0 || fps(), drop = isDrop(f, base);
   const tc = (tm) => framesToTc(tcToFrames(base, f, drop) + Math.max(0, frameOf(tm)), f, drop).replace(';', ':');
   const lines = [`TITLE: ${cur.item.name}`, `FCM: ${drop ? 'DROP FRAME' : 'NON-DROP FRAME'}`, ''];
   n.marks.forEach((m, i) => {

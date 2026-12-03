@@ -40,6 +40,14 @@ Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Gr
   (480 x 300); the normal minimum is now 360 x 220; bigBounds keeps the last size that was not small for the way back.
   Checked as rendered pages in Chromium with a stand-in api; the window part only on Alex's Mac.
 
+## 0.7.1 (3 Dec 2026)
+- Alex: "Blackmagic and RED clips are sometimes slow motion: the picture slow, the sound real time; a button only on those
+  that plays the picture ×2 and leaves the sound". renderer.js setPicSpeed / picSpeeds / slowRatio / showPicSpeed and
+  #picSpeed: info.braw.fps = fps0 × k (the reader's frames handed to ffmpeg at k times the rate, -r), info.video.fps and
+  info.duration follow; clockText, CSV and EDL count the timecode at fps0. No change to media.js or the readers.
+  Checked as a rendered page with a stand-in clip; not yet on one of Alex's slow-motion clips. Markers are kept as
+  times, so they move if Slow motion is changed after they were set.
+
 ## Alex still has to
 - Update to 0.6.0: close RoarPlay with the side closed (or open), open it again and see it the same; look at Settings.
 - Update to 0.5.2 and play the 17K and PYXIS clips with the RAW button on Auto; if they still stutter, Settings >
