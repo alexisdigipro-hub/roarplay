@@ -6,6 +6,8 @@ const path = require('path')
 
 exports.default = async function (context) {
   if (context.electronPlatformName !== 'darwin') return
+  // with the Developer ID (scripts/devid.py, 3 Dec 2026) electron-builder signs and notarizes it itself
+  if (process.env.CSC_NAME || process.env.CSC_LINK) return
   const app = path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`)
   // the helper and ffmpeg in Resources/bin are not where --deep looks, so they are signed first, by name
   const fs = require('fs')
