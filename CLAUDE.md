@@ -62,6 +62,8 @@ goes through `t()` or a data-i18n attribute and gets its Greek.
   size, maximized and full screen are main.js window.json. Settings are RoarMail's sheet (index.html #settings: .set-side
   with .set-item pages and the sliding .list-lens, .set-head big title, .set-sec / .set-sub / .set-group cards of
   .set-row and .check rows; styles.css "Settings as RoarMail's"; renderer.js drawSetHead). New settings go in a card there.
+- Licences (Alex, 3 Dec): licenses/EULA.txt (RoarPlay's own terms, which the RED SDK licence requires: no redistribution, no reverse engineering, ownership kept by us and our suppliers, no warranty, limited liability, other RED software under its own licence) and licenses/NOTICES.txt (FFmpeg, Blackmagic RAW, RED R3D, Electron, Jost) ship in Resources/licenses with ffmpeg.txt. Never publish the RED SDK licence text (it is confidential) and never market RoarPlay with RED's or Blackmagic's names.
+- Signing: the Mac build is signed with Developer ID and notarized (scripts/devid.py, the ASC_* secrets, as RoarMe and RoarMail); it opens with no warning.
 - Releases: bump `version` in package.json, tag `vX.Y.Z`, push the tag (.github/workflows/desktop.yml); the release's
   files are the download links (themadlions.com/lab/roarplay/) and what src/updater.js looks at.
 - Work on a branch, open a PR, wait for the green check (.github/workflows/check.yml), merge it yourself.

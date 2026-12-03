@@ -1,0 +1,21 @@
+RoarPlay End User License Agreement
+
+Copyright (c) 2026 THEMADLIONS (Alexios Konstantinidis, Athens, Greece). All rights reserved.
+
+By installing or using RoarPlay you agree to these terms.
+
+1. Licence. THEMADLIONS grants you a limited, non-exclusive, non-transferable right to install and use RoarPlay on computers you own or control. You may make archival or backup copies as the law allows. You get no other right to copy or distribute RoarPlay.
+
+2. Restrictions. You may not distribute, sell, sublicense, rent, loan or lease RoarPlay or any part of it. You may not reverse engineer, decompile, disassemble or otherwise try to discover the source code or the file formats of RoarPlay or of the third-party components inside it, except where the law expressly allows this despite this restriction.
+
+3. Third-party software. RoarPlay contains components of other companies, listed in NOTICES.txt beside this file. If you need any other software of RED Digital Cinema or of Blackmagic Design to work with your files, you must get it under a valid licence of its own and use it under the end user licence that comes with it.
+
+4. Ownership. THEMADLIONS and its suppliers (among them RED.COM, Inc. and Blackmagic Design Pty. Ltd.) keep all right, title and interest in RoarPlay and in their components, including all intellectual property rights. These terms sell you nothing; they grant a licence.
+
+5. No warranty. RoarPlay is given "as is", without warranties, conditions or representations of any kind, express or implied, including merchantability, fitness for a particular purpose and non-infringement. THEMADLIONS and its suppliers disclaim all of them, to the fullest extent the law allows.
+
+6. Limit of liability. To the fullest extent the law allows, neither THEMADLIONS nor its suppliers are liable for any indirect, incidental, special or consequential damages, or for lost data, profits or use, arising from RoarPlay or its use, even if told of the possibility. The total liability of THEMADLIONS and of each of its suppliers is limited to the amount you paid for RoarPlay, which is nothing.
+
+7. Ending. These terms end at once if you break them. You then stop using RoarPlay and delete it.
+
+8. Law. These terms are governed by the laws of Greece, except where the law of your country gives you rights that cannot be taken away.
