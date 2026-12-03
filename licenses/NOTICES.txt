@@ -1,0 +1,24 @@
+RoarPlay, third-party notices
+
+RoarPlay is Copyright (c) 2026 THEMADLIONS. It contains the following software of others.
+
+FFmpeg
+  https://ffmpeg.org. Licensed under the GNU General Public License; its licence text is in ffmpeg.txt beside this file.
+  The source code of the FFmpeg build used is available from the builders named in that file.
+
+Blackmagic RAW SDK (macOS)
+  Blackmagic RAW API libraries, Copyright (c) Blackmagic Design Pty. Ltd. All rights reserved.
+  Used to read Blackmagic RAW (.braw) files. Blackmagic Design, Blackmagic RAW and the names of its cameras are
+  trademarks of Blackmagic Design Pty. Ltd. RoarPlay is not made, certified or endorsed by Blackmagic Design.
+
+RED R3D SDK (macOS)
+  R3D SDK libraries, Copyright (c) RED.COM, Inc. All rights reserved.
+  Used to read RED (.R3D) files. RED and REDCODE are trademarks of RED.COM, Inc. RoarPlay is not made, certified
+  or endorsed by RED, and RED does not guarantee its performance.
+
+Electron and Chromium
+  https://www.electronjs.org. Licensed under the MIT License and the licences of Chromium, listed in the files
+  LICENSE and LICENSES.chromium.html that come with the app.
+
+Jost typeface
+  By indestructible type*, licensed under the SIL Open Font License 1.1.

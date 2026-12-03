@@ -1,6 +1,6 @@
 {
   "name": "roarplay",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "RoarPlay: plays every video and every sound file, on your own computer. The Mad Lions Lab.",
   "main": "src/main.js",
   "scripts": {
@@ -127,6 +127,10 @@
             "roarplay-r3d",
             "*.dylib"
           ]
+        },
+        {
+          "from": "licenses",
+          "to": "licenses"
         }
       ]
     },
@@ -156,6 +160,10 @@
         {
           "from": "vendor/ffmpeg/win32-x64/LICENSE",
           "to": "licenses/ffmpeg.txt"
+        },
+        {
+          "from": "licenses",
+          "to": "licenses"
         }
       ]
     },
@@ -165,7 +173,7 @@
       "runAfterFinish": true,
       "artifactName": "RoarPlay-${version}-beta-Windows-Setup.${ext}"
     },
-    "copyright": "Copyright \u00a9 2026 THEMADLIONS",
+    "copyright": "Copyright © 2026 THEMADLIONS",
     "afterPack": "./scripts/adhoc-sign.js"
   },
   "private": true
