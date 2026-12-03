@@ -62,6 +62,9 @@ goes through `t()` or a data-i18n attribute and gets its Greek.
   size, maximized and full screen are main.js window.json. Settings are RoarMail's sheet (index.html #settings: .set-side
   with .set-item pages and the sliding .list-lens, .set-head big title, .set-sec / .set-sub / .set-group cards of
   .set-row and .check rows; styles.css "Settings as RoarMail's"; renderer.js drawSetHead). New settings go in a card there.
+- 0.7.0 (Alex, 3 Dec): every tool in sight, in groups (no ⋯): the transport row, then .toolbar with Playing / Picture /
+  Sound (.tgroup of .tb pills with their words); the side's tabs in the top row. A new tool goes into one of those groups.
+  The mini player: body.mini, #mini, renderer.js setMini, main.js 'mini' and the 'resized' -> want-mini below 480 x 300.
 - Releases: bump `version` in package.json, tag `vX.Y.Z`, push the tag (.github/workflows/desktop.yml); the release's
   files are the download links (themadlions.com/lab/roarplay/) and what src/updater.js looks at.
 - Work on a branch, open a PR, wait for the green check (.github/workflows/check.yml), merge it yourself.

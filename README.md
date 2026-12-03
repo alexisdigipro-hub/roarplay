@@ -76,8 +76,16 @@ these is happening.
 - **Small bezel** (B, or the bezel button): only the picture inside a thin frame, no bars; a small bar with play, the
   clock, Always on top and the way back comes when the mouse moves. Picture in picture with P.
 - **Full screen** with F or a double click; the controls hide when the mouse rests.
-- **Minimal by default**: the row shows the clock, In and Out, the frame steps, J, play, L, the volume, the bezel and full
-  screen; everything else (loop, speed, subtitles, picture, sound, the saved frame, picture in picture) sits behind ⋯.
+- **Everything in sight, in groups** (0.7.0): the transport row holds the clock, In and Out, the frame steps, J, play,
+  L, then the volume, picture in picture, the mini player, the bezel and full screen; under it one row of three groups
+  with their names: Playing (Loop, speed, Subtitles), Picture (Picture, Turn, camera RAW resolution, Save frame) and
+  Sound. Each opens its window right over its own button. The side's four panels (Queue, Info, Scopes, Notes) are tabs
+  in the top row: a tab opens the side on it, the open tab closes the side. Nothing hides behind ⋯ any more.
+- **Mini player** (0.7.0; Cmd/Ctrl+Shift+M, or the button beside the bezel): RoarPlay becomes one small line at the foot
+  of the screen on the right, over the other windows: the cover (or a small copy of the picture), the name, the time,
+  previous, play, next and the way back, with a thin line along its foot to seek. Its width can be dragged. Dragging
+  the window smaller than 480 by 300 turns it into the mini player by itself. The way back (the button, a double click,
+  Esc) brings the window back as it was. It stays a mini player when RoarPlay opens again.
   While a file plays and the mouse rests, every control fades and only the picture stays (Settings > Window).
 - **Open with RoarPlay** (Settings): turn on groups of kinds (common video, camera and broadcast, music, studio sound…)
   or single kinds, press Apply once. RoarPlay asks the Mac first for the general kinds (two confirmations), then only for

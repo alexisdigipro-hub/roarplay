@@ -1,4 +1,4 @@
-# RoarPlay · where we stopped (3 Nov 2026)
+# RoarPlay · where we stopped (3 Dec 2026)
 
 Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Greek, friendly and concrete, no em dashes.
 
@@ -29,6 +29,16 @@ Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Gr
   in two groups with icons and values, the sliding lit lens, big title, round close, titled cards of rows, round pills.
 
 - 0.6.1: new icon (the Lab's one family of icons, 10 Nov 2026): build/icon.png and build/icon.svg.
+
+## 0.7.0 (3 Dec 2026)
+- Alex: "gather and group everything in the interface, now they get lost; a button that makes it a tiny player for
+  music, a line at the edge; or when you drag it very small". The ⋯ (More tools) is gone: under the transport row a
+  toolbar of three groups with words (index.html .toolbar / .tgroup / .tb), the side's tabs moved to the top row
+  (#sideTab .seg.panels; SEG_VAL shows no lens while the side is closed), popovers placed over their button
+  (renderer.js placePop). Mini player: body.mini + #mini strip (renderer.js setMini, miniInfo, paintMini, drawMiniPic),
+  main.js 'mini' (400 x 52, bottom right, on top, height fixed) and 'resized' -> want-mini under MINI_W x MINI_H
+  (480 x 300); the normal minimum is now 360 x 220; bigBounds keeps the last size that was not small for the way back.
+  Checked as rendered pages in Chromium with a stand-in api; the window part only on Alex's Mac.
 
 ## Alex still has to
 - Update to 0.6.0: close RoarPlay with the side closed (or open), open it again and see it the same; look at Settings.

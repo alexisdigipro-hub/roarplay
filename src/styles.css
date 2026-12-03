@@ -413,9 +413,6 @@ body.cmp-side .pic > video { width: 50%; }
 .bar::before { height: 3px; margin-top: -1.5px; background: rgba(255,255,255,.08); }
 .buf, .done { height: 3px; margin-top: -1.5px; }
 .head { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 40%, transparent), 0 2px 6px rgba(0,0,0,.5); }
-.tools-more { display: none; align-items: center; gap: 2px; padding-right: 4px; margin-right: 4px; border-right: 1px solid var(--line); animation: fade .2s ease both; }
-body.more-open .tools-more { display: flex; }
-body.more-open #moreBtn { color: var(--text); }
 .top .ib { color: var(--dim); }
 .top .ib.on { color: var(--text); background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge); }
 /* while it plays and the mouse rests: only the picture */
@@ -518,3 +515,49 @@ body.darwin .set-brand { padding-top: 4px; }
 .kind-pill.mine i { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
 .ext-head, .exts, .lnk { display: none; }
 @media (max-width: 900px) { .set-side { width: 200px; } .set-val { display: none; } .set-row select { min-width: 160px; } }
+
+/* ---------- everything in sight, in groups (Alex, 3 Dec: "gather them, group them, so they show and are easy to find") ----------
+   the top row: the four panels of the side as tabs (a tab opens the side on it, the open one closes it); the transport
+   row: the clock, the keys, then the sound and the window; under it one calm row of three groups with their words:
+   Playing (loop, speed, subtitles), Picture (picture, turn, camera RAW, save frame), Sound */
+.seg.panels { flex: none; }
+.seg.panels button { height: 26px; padding: 0 11px; font-size: 12px; }
+.tools .tsep { width: 1px; height: 18px; margin: 0 4px; background: var(--line); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding-top: 2px; }
+.tgroup { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: var(--r); background: rgba(0,0,0,.18); box-shadow: inset 0 0 0 1px var(--line); }
+.tb { height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 11px 0 9px; border: 0; border-radius: 9px; background: transparent;
+  color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; transition: background .2s, color .2s, box-shadow .2s; }
+.tb svg { width: 15px; height: 15px; flex: none; }
+.tb:hover { background: var(--glass-2); color: var(--text); }
+.tb.on { color: var(--text); background: var(--sel); box-shadow: inset 0 0 0 1px var(--sel-edge), var(--halo); }
+.tb.txt { min-width: 40px; padding: 0 9px; font: 600 12px var(--mono); }
+@media (max-width: 760px) { .tb .tw { display: none; } .tb { padding: 0 8px; } }
+@media (max-width: 700px) { .seg.panels button { padding: 0 7px; font-size: 11px; } }
+
+/* ---------- the mini player: one strip at the edge of the screen ---------- */
+body.mini::before, body.mini .top, body.mini .pop, body.mini .toast, body.mini .bezel-bar { display: none !important; }
+body.mini main { position: fixed; inset: 0; opacity: .01; pointer-events: none; }
+.mini { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 7px; background: linear-gradient(180deg, #2f343d, #1d2026);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08); -webkit-app-region: drag; animation: fade .25s ease both; }
+body.win32 .mini { padding-right: 146px; }
+.mini > button, .mini-bar { -webkit-app-region: no-drag; }
+.mini-art { width: 36px; height: 36px; flex: none; display: grid; place-items: center; margin-right: 8px; border-radius: 9px; overflow: hidden; background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--edge); color: var(--muted); }
+.mini-art svg { width: 18px; height: 18px; }
+.mini-art img, .mini-art canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mini-t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.mini-t b { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-t span { font: 500 11px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini .ib { width: 30px; height: 30px; }
+.mini .ib svg { width: 15px; height: 15px; }
+.mini .ib:disabled { opacity: .3; pointer-events: none; }
+.mini-play { width: 34px; height: 34px; flex: none; display: grid; place-items: center; margin: 0 2px; padding: 0; border: 0; border-radius: 50%; background: var(--acc); color: #fff;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 60%, transparent), 0 4px 16px color-mix(in srgb, var(--acc) 45%, transparent); transition: transform .15s; }
+.mini-play:active { transform: scale(.93); }
+.mini-play svg { width: 15px; height: 15px; }
+.mini-play .i-play { fill: currentColor; margin-left: 2px; }
+.mini-play .i-pause { stroke-width: 2.6; }
+body.playing .mini-play .i-play, body:not(.playing) .mini-play .i-pause { display: none; }
+.mini-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; cursor: pointer; }
+.mini-bar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255,255,255,.1); }
+.mini-bar i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--acc-2); box-shadow: 0 0 8px color-mix(in srgb, var(--acc) 70%, transparent); pointer-events: none; }
+.mini-bar:hover::before, .mini-bar:hover i { height: 4px; }
