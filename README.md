@@ -6,7 +6,7 @@ Download: [Mac with Apple Silicon](https://github.com/alexisdigipro-hub/roarplay
 [Mac with Intel](https://github.com/alexisdigipro-hub/roarplay/releases/latest/download/RoarPlay-Mac-x64.dmg) ·
 [Windows](https://github.com/alexisdigipro-hub/roarplay/releases/latest/download/RoarPlay-Windows-Setup.exe)
 
-Signed with Developer ID and notarized by Apple since 0.6.2: it opens with no warning. scripts/devid.py in desktop.yml finds the account's Developer ID certificate (its key is derived from the ASC_KEY_P8 secret, never stored); the updater only swaps in a new app whose signature holds. ffmpeg's licence ships in Resources/licenses/ffmpeg.txt.
+Signed with Developer ID and notarized by Apple since 0.6.2: it opens with no warning. scripts/devid.py in desktop.yml finds the account's Developer ID certificate (its key is derived from the ASC_KEY_P8 secret, never stored); the updater only swaps in a new app whose signature holds. ffmpeg's licence ships in Resources/licenses/ffmpeg.txt, with RoarPlay's own terms (EULA.txt) and the notices of the other parts inside it (NOTICES.txt) since 0.6.3.
 RoarPlay offers to move itself to Applications; from there it updates itself.
 
 ## What it plays
