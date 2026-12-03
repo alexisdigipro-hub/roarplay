@@ -5,7 +5,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 
 // ---------- Settings, kept on this computer ----------
 const DEFAULTS = {
-  lang: 'en', autoUpdate: true, atEnd: 'next', clockMode: 'tc', volume: 1, muted: false, side: false, sideTab: 'queue', loop: false, moreOpen: false,
+  lang: 'en', autoUpdate: true, atEnd: 'next', clockMode: 'tc', volume: 1, muted: false, side: false, sideTab: 'queue', loop: false, mini: false,
   speed: 1, keepPitch: true, subSize: 'm', subDelay: 0, subOn: true,
   fitMode: 'contain', aspect: 0, zoom: 1, rot: 0, flipH: false, flipV: false, brightness: 1, contrast: 1, saturation: 1, followPic: true, onTop: false,
   playQuality: 1080, rawRes: 'auto', brawLook: '709', brawDecode: 'gpu', seqFps: 24, resume: true, snapFormat: 'png', snapWhere: 'beside', snapDir: '',
@@ -26,6 +26,9 @@ const fetchStore = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) 
 
 // ---------- Words: English is the key, Greek the choice (as in the other Roar apps) ----------
 const EL = {
+  'Save frame': 'Καρέ', 'Previous file': 'Προηγούμενο αρχείο', 'Next file': 'Επόμενο αρχείο', 'Mini player': 'Μίνι player', 'Drop a file here to play': 'Ρίξε ένα αρχείο εδώ',
+  'Mini player: one small line at the edge of the screen (Cmd/Ctrl+Shift+M)': 'Μίνι player: μια μικρή γραμμή στην άκρη της οθόνης (Cmd/Ctrl+Shift+M)',
+  'Back to the full window (Cmd/Ctrl+Shift+M)': 'Πίσω στο κανονικό παράθυρο (Cmd/Ctrl+Shift+M)',
   'The app': 'Η εφαρμογή', 'The window': 'Το παράθυρο', 'While it plays': 'Όσο παίζει', 'The small bezel': 'Το μικρό bezel', 'Camera RAW': 'Camera RAW',
   'RoarPlay opens as you left it: the window, the side and its tab, the sound, the speed.': 'Το RoarPlay ανοίγει όπως το άφησες: το παράθυρο, η πλευρά και η καρτέλα της, ο ήχος, η ταχύτητα.',
   'Turn the picture 90°': 'Γύρνα την εικόνα 90°', 'Camera RAW: Auto, Full, Half or Low resolution while it plays': 'Camera RAW: αυτόματη, πλήρης, μισή ή χαμηλή ανάλυση ενώ παίζει', 'Auto': 'Auto', 'Blackmagic RAW is decoded by': 'Το Blackmagic RAW αποκωδικοποιείται από', 'The graphics chip (Metal), as DaVinci Resolve does, or the processor. If a clip stutters, try the other.': 'Την κάρτα γραφικών (Metal), όπως το DaVinci Resolve, ή τον επεξεργαστή. Αν ένα κλιπ κολλάει, δοκίμασε το άλλο.', 'Graphics': 'Κάρτα γραφικών', 'Processor': 'Επεξεργαστής', 'Full': 'Full', 'Half': 'Half', 'Low': 'Low',
@@ -269,12 +272,13 @@ async function load(item, { autoplay = true, at = null, track = 0, mode = null }
   $('#home').hidden = true;
   $('#msg').hidden = true;
   window.api.title(`${item.name} · RoarPlay`);
+  miniInfo();
   drawQueue(); drawFacts(); drawRange(); drawChapters(); drawTracks();
   if (plan.mode === 'none') return cannotPlay(plan);
   const sound = !hasPicture();
   setBody('audio', sound);
   $('#sound').hidden = !sound;
-  if (sound) showSound();
+  if (sound) showSound().then(miniInfo);
   wave = null; drawWave(); thumbs.clear(); resetLufs(); drawMeters();
   if (sound) window.api.waveform({ file: item.file, track, duration: item.info.duration }).then((p) => { if (token === loadToken) { wave = p; drawWave(); } });
   if (hasPicture() && item.info.video.width) fitWindowFor(item.info.video.width / item.info.video.height, true);
@@ -646,6 +650,7 @@ function paint(force) {
   EL_done.style.width = `${pct * 100}%`;
   EL_head.style.left = `${pct * 100}%`;
   if (document.body.classList.contains('compact')) $('#bzDone').style.width = `${pct * 100}%`;
+  if (document.body.classList.contains('mini')) paintMini(tm, d, pct);
   // what has arrived, from the playhead on
   if (cur && d && v.buffered.length) {
     let end = 0;
@@ -843,7 +848,7 @@ function applyPicture() {
 // the aspect mask: dark bands over what falls outside the chosen frame, on the picture as it is shown
 // the window follows the chosen aspect (Alex, 31 Oct: "the aspect ratio changes the window's shape"); the mask is
 // for when it cannot: full screen, the bezel, or the window not following the picture
-const windowFollows = () => S.followPic && !document.fullscreenElement && !document.body.classList.contains('compact');
+const windowFollows = () => S.followPic && !document.fullscreenElement && !document.body.classList.contains('compact') && !document.body.classList.contains('mini');
 function placeMask() {
   const m = $('#mask');
   const ratio = +S.aspect;
@@ -865,7 +870,7 @@ function fitWindow(resize) {
   fitWindowFor(v.videoWidth / v.videoHeight, resize);
 }
 function fitWindowFor(picRatio, resize) {
-  if (!S.followPic || document.fullscreenElement) { window.api.fit({ ratio: 0 }); return; }
+  if (!S.followPic || document.fullscreenElement || document.body.classList.contains('mini')) { window.api.fit({ ratio: 0 }); return; }
   const box = $('#pic').getBoundingClientRect();
   const extra = { width: window.innerWidth - box.width, height: window.innerHeight - box.height };
   let ratio = picRatio;
@@ -995,6 +1000,60 @@ function setCompact(on) {
   showSide();
   setTimeout(() => { applyPicture(); fitWindow(true); EL_bzTc.textContent = lastClock; }, 60);
 }
+/* the mini player (Alex, 3 Dec: "a very small player, very minimal, a line, playing somewhere at the edge"): the page
+   becomes one strip (the cover or a small copy of the picture, the name, the time, previous, play, next, back) with a
+   thin line along its foot to seek; the window (main.js 'mini') goes to the foot of the screen, over the others. The
+   rest of the page stays laid out underneath, so the sound and the clock keep going. A window let go very small by
+   dragging asks for it by itself (main.js 'resized' -> want-mini). */
+let miniTimer = 0;
+const fmtShort = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600); return h ? `${h}:${pad((s % 3600) / 60)}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`; };
+function miniInfo() {
+  if (!cur) { $('#miniTitle').textContent = 'RoarPlay'; $('#miniTime').textContent = t('Drop a file here to play'); }
+  else $('#miniTitle').textContent = cur.info?.title || cur.item.name;
+  const art = $('#miniArt');
+  art.querySelector('img')?.remove();
+  const img = $('#art img');
+  const pic = cur && hasPicture();
+  $('#miniPic').hidden = !pic;
+  art.querySelector('svg').style.display = (img || pic) ? 'none' : '';
+  if (img && !pic) { const i = new Image(); i.src = img.src; art.append(i); }
+  $('#miniPrev').disabled = !cur || queue.indexOf(cur.item) <= 0;
+  $('#miniNext').disabled = !cur || queue.indexOf(cur.item) >= queue.length - 1;
+}
+function paintMini(tm, d, pct) {
+  $('#miniDone').style.width = `${pct * 100}%`;
+  if (cur) $('#miniTime').textContent = d ? `${fmtShort(tm)} / ${fmtShort(d)}` : fmtShort(tm);
+}
+// a small copy of the picture, a few times a second, for a film in the mini player
+function drawMiniPic() {
+  if (!cur || !hasPicture() || !v.videoWidth) return;
+  const c = $('#miniPic'), g = c.getContext('2d');
+  const s0 = Math.min(v.videoWidth, v.videoHeight);
+  try { g.drawImage(v, (v.videoWidth - s0) / 2, (v.videoHeight - s0) / 2, s0, s0, 0, 0, c.width, c.height); } catch {}
+}
+function setMini(on) {
+  const was = document.body.classList.contains('mini');
+  if (on === was) return;
+  if (on) { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (document.body.classList.contains('compact')) setCompact(false); if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {}); }
+  closePops();
+  setBody('mini', on);
+  $('#mini').hidden = !on;
+  S.mini = on; save();
+  window.api.mini(on);
+  clearInterval(miniTimer);
+  if (on) { miniInfo(); paint(); drawMiniPic(); miniTimer = setInterval(drawMiniPic, 250); }
+  else setTimeout(() => { applyPicture(); fitWindow(false); drawWave(); placeLenses(); placeMask(); }, 150);
+}
+$('#miniBtn').addEventListener('click', () => setMini(true));
+$('#miniBack').addEventListener('click', () => setMini(false));
+$('#miniPlay').addEventListener('click', togglePlay);
+$('#miniPrev').addEventListener('click', () => next(-1));
+$('#miniNext').addEventListener('click', () => next(1));
+$('#mini').addEventListener('dblclick', (e) => { if (!e.target.closest('button, .mini-bar')) setMini(false); });
+$('#miniBar').addEventListener('pointerdown', (e) => { if (!cur) return; const r = $('#miniBar').getBoundingClientRect(); seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * duration()); });
+window.api.onWantMini(() => setMini(true));
+if (S.mini) { S.mini = false; setTimeout(() => setMini(true), 300); }
+
 $('#bzPlay').addEventListener('click', togglePlay);
 $('#bzBar').addEventListener('pointerdown', (e) => { if (!cur) return; const r = $('#bzBar').getBoundingClientRect(); seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * duration()); });
 $('#bzBack').addEventListener('click', () => setCompact(false));
@@ -1085,7 +1144,7 @@ function toast(html) {
 }
 // the segmented choices: which one is on comes from S (or the side tab)
 const MIRROR = { fitMode2: 'fitMode', subSize2: 'subSize' };
-const SEG_VAL = { sideTab: () => S.sideTab, fitMode: () => S.fitMode, fitMode2: () => S.fitMode, subSize2: () => S.subSize, playQuality: () => String(S.playQuality), brawLook: () => S.brawLook, brawDecode: () => S.brawDecode, seqFps: () => String(S.seqFps), jumpSecs: () => String(S.jumpSecs), idleSecs: () => String(S.idleSecs), scopeKind: () => S.scopeKind, cmpMode: () => S.cmpMode };
+const SEG_VAL = { sideTab: () => (S.side ? S.sideTab : ''), fitMode: () => S.fitMode, fitMode2: () => S.fitMode, subSize2: () => S.subSize, playQuality: () => String(S.playQuality), brawLook: () => S.brawLook, brawDecode: () => S.brawDecode, seqFps: () => String(S.seqFps), jumpSecs: () => String(S.jumpSecs), idleSecs: () => String(S.idleSecs), scopeKind: () => S.scopeKind, cmpMode: () => S.cmpMode };
 function placeLenses() {
   drawSetHead();
   for (const seg of $$('.seg')) {
@@ -1107,7 +1166,7 @@ for (const seg of $$('.seg')) {
     const b = e.target.closest('button[data-v]');
     if (!b) return;
     const val = b.dataset.v;
-    if (seg.id === 'sideTab') { S.sideTab = val; showSideTab(); }
+    if (seg.id === 'sideTab') { if (S.side && S.sideTab === val) S.side = false; else { S.side = true; S.sideTab = val; } showSideTab(); showSide(); setTimeout(() => fitWindow(true), 30); }
     else if (seg.id === 'fitMode' || seg.id === 'fitMode2') { S.fitMode = val; applyPicture(); }
     else if (seg.id === 'subSize2') { S.subSize = val; applySubSize(); }
     else if (seg.id === 'jumpSecs' || seg.id === 'idleSecs') { S[seg.id] = +val; }
@@ -1160,17 +1219,25 @@ $('#chanChips').addEventListener('click', (e) => { const b = e.target.closest('b
 $('#keepPitch').addEventListener('input', (e) => { S.keepPitch = e.target.checked; v.preservesPitch = S.keepPitch; save(); });
 $('#resume').addEventListener('input', (e) => { S.resume = e.target.checked; save(); });
 function showSideTab() { for (const [tab, id] of [['queue', 'queueBox'], ['info', 'infoBox'], ['scopes', 'scopesBox'], ['notes', 'notesBox']]) $('#' + id).hidden = S.sideTab !== tab; if (S.sideTab === 'scopes') { drawGop(); drawScopeNow(); } }
-function showSide() { setBody('no-side', !S.side); $('#toggleSide').classList.toggle('on', S.side); setTimeout(() => { drawWave(); placeLenses(); placeMask(); fitWindow(false); }, 0); }
+function showSide() { setBody('no-side', !S.side); setTimeout(() => { drawWave(); placeLenses(); placeMask(); fitWindow(false); }, 0); }
 
 // the popovers: one at a time; a click outside closes
 const POPS = { speedBtn: 'popSpeed', subsBtn: 'popSubs', pictureBtn: 'popPicture', audioBtn: 'popAudio' };
+// a popover stands just over the button that opened it, inside the stage
+function placePop(p, b) {
+  const st = $('#stage').getBoundingClientRect(), r = b.getBoundingClientRect();
+  p.style.bottom = `${Math.round(st.bottom - r.top + 8)}px`;
+  const w = p.offsetWidth;
+  const left = Math.max(14, Math.min(st.width - w - 14, r.left + r.width / 2 - st.left - w / 2));
+  p.style.left = `${Math.round(left)}px`; p.style.right = 'auto';
+}
 function closePops() { for (const id of Object.values(POPS)) $('#' + id).hidden = true; for (const b of Object.keys(POPS)) $('#' + b).classList.remove('on'); }
 for (const [btn, pop] of Object.entries(POPS)) {
   $('#' + btn).addEventListener('click', (e) => {
     e.stopPropagation();
     const open = $('#' + pop).hidden;
     closePops();
-    if (open) { $('#' + pop).hidden = false; $('#' + btn).classList.add('on'); if (pop === 'popAudio') drawDevices(); placeLenses(); }
+    if (open) { $('#' + pop).hidden = false; $('#' + btn).classList.add('on'); placePop($('#' + pop), $('#' + btn)); if (pop === 'popAudio') drawDevices(); placeLenses(); }
   });
   $('#' + pop).addEventListener('click', (e) => e.stopPropagation());
 }
@@ -1181,7 +1248,7 @@ const KEYS = [
   ['← →', 'One frame back or forward'], ['Shift ← →', 'One second back or forward'], ['Home  End', 'Start, end'],
   ['I  O', 'Mark in, mark out'], ['Shift I  O', 'Go to in, go to out'], ['Alt X', 'Clear in and out'], ['/', 'Play from in to out'],
   ['⌘/Ctrl L', 'Loop'], ['⌘/Ctrl ← →', 'Previous file, next file'], ['Page ↑ ↓', 'Previous chapter, next chapter'], ['↑ ↓', 'Volume up, down'], ['M', 'Sound on or off'],
-  ['[  ]', 'Slower, faster'], ['\\', 'Normal speed'], ['S', 'Subtitles on or off'], ['F', 'Full screen'], ['B', 'Small bezel'], ['P', 'Picture in picture'],
+  ['[  ]', 'Slower, faster'], ['\\', 'Normal speed'], ['S', 'Subtitles on or off'], ['F', 'Full screen'], ['B', 'Small bezel'], ['P', 'Picture in picture'], ['⌘/Ctrl Shift M', 'Mini player'],
   ['⌘/Ctrl Shift S', 'Save the frame as a picture'], ['⌘/Ctrl O', 'Open files'], ['⌘/Ctrl U', 'Open a web address'], ['N', 'Add a marker'], ['1 … 5', 'Rating 1 to 5'],
 ];
 function drawKeys() { $('#keysList').innerHTML = KEYS.map(([k, d]) => `<kbd>${esc(k)}</kbd><span>${esc(t(d))}</span>`).join(''); }
@@ -1194,12 +1261,13 @@ document.addEventListener('keydown', (e) => {
   if (!$('#settings').hidden) { if (e.key === 'Escape') setOpen(false); return; }
   if (!$('#urlVeil').hidden) { if (e.key === 'Escape') urlOpen(false); if (e.key === 'Enter') urlGo(); return; }
   if (!$('#noteAsk').hidden) return;
-  if (e.key === 'Escape') { closePops(); if (document.body.classList.contains('compact')) setCompact(false); return; }
+  if (e.key === 'Escape') { closePops(); if (document.body.classList.contains('compact')) setCompact(false); if (document.body.classList.contains('mini')) setMini(false); return; }
   if (e.target.matches('input, select, textarea')) return;
   if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); return openPick(); }
   if (mod && e.key.toLowerCase() === 'u') { e.preventDefault(); return urlOpen(true); }
   if (mod && e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); return snapshot(); }
   if (mod && e.key.toLowerCase() === 'l') { e.preventDefault(); return setLoop(!looping); }
+  if (mod && e.shiftKey && e.key.toLowerCase() === 'm') { e.preventDefault(); return setMini(!document.body.classList.contains('mini')); }
   if (mod && e.key === 'ArrowRight') { e.preventDefault(); return next(1); }
   if (mod && e.key === 'ArrowLeft') { e.preventDefault(); return next(-1); }
   if (mod) return;
@@ -1254,7 +1322,6 @@ $('#snap').addEventListener('click', snapshot);
 $('#full').addEventListener('click', toggleFull);
 $('#pip').addEventListener('click', togglePip);
 $('#compact').addEventListener('click', () => setCompact(true));
-$('#toggleSide').addEventListener('click', () => { S.side = !S.side; save(); showSide(); setTimeout(() => fitWindow(true), 30); });
 $('#screen').addEventListener('click', (e) => { if (cur && (e.target === v || e.target.id === 'mask' || e.target.id === 'subs')) togglePlay(); });
 $('#screen').addEventListener('dblclick', (e) => { if (cur && e.target === v) toggleFull(); });
 $('#queue').addEventListener('click', (e) => {
@@ -1332,8 +1399,6 @@ $('#defaultApply').addEventListener('click', async () => {
 drawGroups();
 
 // the tools behind the ⋯ button; the controls fade while it plays and the mouse rests
-$('#moreBtn').addEventListener('click', (e) => { e.stopPropagation(); S.moreOpen = !document.body.classList.contains('more-open'); save(); setBody('more-open', S.moreOpen); placeLenses(); });
-setBody('more-open', S.moreOpen);
 $('#quiet').checked = S.quiet; setBody('quiet', S.quiet);
 $('#quiet').addEventListener('input', (e) => { S.quiet = e.target.checked; save(); setBody('quiet', S.quiet); });
 
