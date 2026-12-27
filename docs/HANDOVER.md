@@ -40,6 +40,9 @@ Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Gr
   (480 x 300); the normal minimum is now 360 x 220; bigBounds keeps the last size that was not small for the way back.
   Checked as rendered pages in Chromium with a stand-in api; the window part only on Alex's Mac.
 
+## 0.7.2 (28 Dec 2026)
+- The icon is the size of RoarMe's inside its square (Alex: every Roar app alike). Source: scripts/lab-icons/make.py in themadlions-projects.
+
 ## 0.7.1 (3 Dec 2026)
 - Alex: "Blackmagic and RED clips are sometimes slow motion: the picture slow, the sound real time; a button only on those
   that plays the picture ×2 and leaves the sound". renderer.js setPicSpeed / picSpeeds / slowRatio / showPicSpeed and
