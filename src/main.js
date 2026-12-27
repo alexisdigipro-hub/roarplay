@@ -323,6 +323,34 @@ ipcMain.handle('save-list', async (_e, { files, lang }) => {
   fs.writeFileSync(r.filePath, '#EXTM3U\n' + files.map((f) => `#EXTINF:-1,${path.basename(f)}\n${f}`).join('\n') + '\n');
   return r.filePath;
 });
+
+// the professional side (0.3): the packets, the QC report, a LUT, the notes saved out
+const scans = new Map(); // file -> packets, kept while the app runs
+ipcMain.handle('packets', async (_e, { file, info }) => {
+  if (scans.has(file)) return scans.get(file);
+  const pk = await media.packets(file, info, { onProgress: (p) => win?.webContents.send('scan-progress', { file, p }) });
+  if (scans.size > 20) scans.delete(scans.keys().next().value);
+  scans.set(file, pk);
+  return pk;
+});
+ipcMain.handle('qc', (_e, { file, info }) => media.qc(file, info, { onProgress: (p) => win?.webContents.send('qc-progress', { file, p }) }));
+ipcMain.handle('pick-lut', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'LUT (.cube)', extensions: ['cube'] }] });
+  if (r.canceled) return null;
+  try { return { file: r.filePaths[0], lut: media.parseCube(fs.readFileSync(r.filePaths[0], 'utf8')) }; } catch (e) { return { file: r.filePaths[0], error: e.message }; }
+});
+ipcMain.handle('read-lut', (_e, file) => { try { return { file, lut: media.parseCube(fs.readFileSync(file, 'utf8')) }; } catch (e) { return { file, error: e.message }; } });
+ipcMain.handle('pick-one', async (_e, lang) => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: lang === 'el' ? 'Βίντεο και ήχος' : 'Video and sound', extensions: ALL }, { name: lang === 'el' ? 'Όλα τα αρχεία' : 'All files', extensions: ['*'] }] });
+  return r.canceled ? null : r.filePaths[0];
+});
+// the notes (markers, rating, the QC report) saved as a text file the person names: CSV, EDL or plain text
+ipcMain.handle('save-text', async (_e, { name, text, ext, lang }) => {
+  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), name), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+  if (r.canceled || !r.filePath) return null;
+  fs.writeFileSync(r.filePath, text);
+  return r.filePath;
+});
 function readList(p) {
   try {
     const dir = path.dirname(p);

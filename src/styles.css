@@ -564,13 +564,11 @@ body.playing .mini-play .i-play, body:not(.playing) .mini-play .i-pause { displa
 
 /* ---------- small windows (0.7.3): nothing over anything else, nothing past an edge ---------- */
 .pop { overflow: hidden auto; scrollbar-width: thin; }
-.pop-row { flex-wrap: wrap; }
-.pop-row.sl, .pop-row:has(> .chips) { flex-wrap: nowrap; }
 .pop > * { flex-shrink: 0; }
 /* a setting whose choices do not fit beside its words has them under */
 .set-row:has(> .seg), .set-row:has(> select) { flex-wrap: wrap; }
 .set-row:has(> .seg) > span, .set-row:has(> select) > span { flex: 1 1 150px; }
 .set-row > .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 #scopeKind button { flex: 1 0 auto; padding: 0 4px; }
-@media (max-width: 640px) { .set-side { width: 164px; padding: 18px 8px; } .set-pages { padding: 10px 16px 24px; } .set-sheet .set-head { padding-left: 18px; } }
+@media (max-width: 640px) { .pop-row:not(.sl):not(:has(> .chips)) { flex-wrap: wrap; } .set-side { width: 164px; padding: 18px 8px; } .set-pages { padding: 10px 16px 24px; } .set-sheet .set-head { padding-left: 18px; } }
 @media (max-width: 620px) { .top { gap: 4px; } .top .wm { display: none; } .seg.panels button { padding: 0 5px; } }

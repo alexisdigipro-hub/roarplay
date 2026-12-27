@@ -38,6 +38,10 @@ Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Gr
 - Electron 45.8.2, package-lock.json, npm ci everywhere.
 - The updater checks GitHub's SHA-256 and, on a Mac, that the new app is signed by our team; desktop.yml fails if macOS
   or the updater would refuse the .dmg. Windows has no signature yet: there only the SHA-256 is checked.
+- **Six tools worked again**: 0.3.2 (31 Oct) lost by mistake the part of main.js that answers QC, Read the packets, Choose
+  a .cube, Compare and the CSV / EDL / QC saving; every version since had buttons that did nothing. Put back; test/
+  media.test.js now fails when preload.js asks something main.js does not answer.
+- Compare: the second file is no longer asked to seek while it is still seeking (a heavy file stayed black).
 - With the side open nothing fades while it plays. Small windows: the popovers scroll, the settings' choices go under
   their words, the gear stays in sight, Waveform is not cut.
 - Waiting for Alex: Windows signing, private repository, whose name is the owner (EULA, legal page), the privacy page's

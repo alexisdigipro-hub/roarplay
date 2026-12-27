@@ -70,6 +70,14 @@ const ok = (what) => { n++; console.log(`  ✓ ${what}`); };
   assert.strictEqual(m.plan({ ...hevc, video: { ...hevc.video, pixfmt: 'yuv422p10le' } }, 'x.mkv', 'darwin').mode, 'transcode');
   ok('HEVC 4:2:0 copied where the system decodes it, 4:2:2 made again everywhere');
 
+  console.log('the window and the app');
+  // every question the page may ask has somebody to answer it (0.3.2 lost six of them, and six buttons did nothing)
+  const src = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
+  const asked = [...src('preload.js').matchAll(/invoke\('([^']+)'/g)].map((x) => x[1]);
+  const answered = new Set([...(src('main.js') + src('updater.js')).matchAll(/handle\('([^']+)'/g)].map((x) => x[1]));
+  assert.ok(asked.length > 30); assert.deepStrictEqual(asked.filter((x) => !answered.has(x)), []);
+  ok('every question of the page is answered');
+
   console.log('the ffmpeg that plays');
   const info = (await probe('prores.mov')).info;
   let a = m.streamArgs(P('prores.mov'), info, 'transcode', 5.5, { part: 'video' });

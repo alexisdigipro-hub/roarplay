@@ -1923,7 +1923,8 @@ function applyCompare() {
 function syncB(hard = false) {
   if (!B.cur) return;
   const want = Math.max(0, pos() + B.offset);
-  if (hard || Math.abs(B.v.currentTime - want) > 0.06) {
+  // while B is still on its way to a frame it is left to arrive: asked again every time, a heavy file never showed one
+  if (hard || (!B.v.seeking && Math.abs(B.v.currentTime - want) > 0.06)) {
     B.v.currentTime = want;
     if (B.mse) for (const P of Object.values(B.mse.parts)) if (!rangeAt(P.sb, want, 0)) feed(B, P, want);
   }
