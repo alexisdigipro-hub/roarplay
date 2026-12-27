@@ -1,6 +1,6 @@
 // A Mac app has to carry at least an ad-hoc signature or an Apple Silicon Mac calls it "damaged".
-// There is no paid Apple certificate (Alex, 15 Oct: a few people of his own), so the app is signed
-// ad hoc after packing; the first open then needs Open Anyway once, nothing more.
+// The apps people download are signed with our Developer ID (scripts/devid.py) and this steps aside; it is only for a
+// build made without it, a trial one on a Mac of ours.
 const { execFileSync } = require('child_process')
 const path = require('path')
 

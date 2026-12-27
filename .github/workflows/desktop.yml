@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       # the Mac helper that makes RoarPlay the app for a file kind (helper/setdefault.swift), universal
       - if: runner.os == 'macOS'
         run: npm run helper
@@ -55,10 +55,14 @@ jobs:
           for i in 1 2 3; do
             if npm run dist:mac > build.log 2>&1; then
               cat build.log
+              # nothing goes out that a Mac would stop at the door, or that the app's own updater would refuse
+              OURS="$(node -p "require('fs').readFileSync('src/updater.js','utf8').match(/const OURS = \`(.*)\`/)[1].replace('\${TEAM}', 'U56B8UZ9SQ')")"
               for d in out/*.dmg; do
                 M="$(mktemp -d)"; hdiutil attach -nobrowse -readonly -mountpoint "$M" "$d" >/dev/null
                 echo "$(basename "$d"): $(spctl -a -vvv -t exec "$M"/*.app 2>&1 | tr '\n' ' ')"
-                xcrun stapler validate "$M"/*.app 2>&1 | tail -1
+                spctl -a -t exec "$M"/*.app || { echo "::error::$d is not accepted by macOS"; exit 1; }
+                xcrun stapler validate "$M"/*.app || { echo "::error::$d is not notarized"; exit 1; }
+                codesign --verify -R="$OURS" "$M"/*.app || { echo "::error::$d would be refused by the updater"; exit 1; }
                 hdiutil detach "$M" -quiet -force
               done
               exit 0
@@ -112,5 +116,5 @@ jobs:
 
             Mac with Apple Silicon (M1, M2, M3, M4): RoarPlay-Mac-arm64.dmg · Mac with Intel: RoarPlay-Mac-x64.dmg · Windows: RoarPlay-Windows-Setup.exe
 
-            Signed and notarized by Apple: it opens with no warning.
+            Mac: signed and notarized by Apple, it opens with no warning. Windows: not signed yet; if Windows asks, More info, Run anyway.
           files: files/*

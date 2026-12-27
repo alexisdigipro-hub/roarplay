@@ -1,16 +1,21 @@
-// RoarPlay updates itself, like the other Roar apps (no paid Apple certificate, so not Electron's own updater).
+// RoarPlay updates itself, like the other Roar apps (not Electron's own updater).
 // It looks at the newest GitHub release itself, downloads the right installer in the background, and when it
 // is ready the page shows "Restart to update". Restarting (or simply quitting) swaps the app for the new one:
 // on a Mac a small script waits for RoarPlay to close, copies the new app over the old one and opens it; on
 // Windows the installer runs silently and opens RoarPlay again. If the app cannot be replaced where it sits (a
 // folder it may not write to), the downloaded installer is opened instead, as before.
+// What came down must be what GitHub says it is (SHA-256), and on a Mac the new app must be signed by us (TEAM), not
+// just by anybody: otherwise the old app stays.
 const { app, BrowserWindow, Notification, net, shell } = require('electron')
 const { spawn } = require('child_process')
 const fs = require('fs')
 const path = require('path')
+const crypto = require('crypto')
 
 const REPO = 'alexisdigipro-hub/roarplay'
 const EVERY = 2 * 3600e3
+// The Mad Lions' Apple team, the one in our Developer ID certificate
+const TEAM = 'U56B8UZ9SQ'
 
 let state = { status: 'idle', version: '', progress: 0, error: '', checkedAt: 0 }
 // Settings > Update by itself: off, it looks only when asked (Check now)
@@ -39,6 +44,16 @@ const pick = (assets) => {
   return list.find((a) => /\d+\.\d+\.\d+/.test(a.name)) || list[0] || null
 }
 const dir = () => path.join(app.getPath('userData'), 'updates')
+const sha256 = (f) => new Promise((ok, bad) => {
+  const h = crypto.createHash('sha256')
+  fs.createReadStream(f).on('error', bad).on('data', (d) => h.update(d)).on('end', () => ok(h.digest('hex')))
+})
+// the size and the SHA-256 GitHub gives for the file; no file, no match
+async function isAsset(f, asset) {
+  if (!fs.existsSync(f) || (asset.size && fs.statSync(f).size !== asset.size)) return false
+  const want = /^sha256:([0-9a-f]{64})$/i.exec(asset.digest || '')
+  return !want || (await sha256(f)) === want[1].toLowerCase()
+}
 
 async function check() {
   if (!app.isPackaged || busy || state.status === 'ready') return state
@@ -56,7 +71,7 @@ async function check() {
     // anything older left from before goes
     for (const f of fs.readdirSync(dir())) if (!f.includes(version)) { try { fs.rmSync(path.join(dir(), f), { force: true, recursive: true }) } catch { /* in use */ } }
     const target = path.join(dir(), asset.name.includes(version) ? asset.name : `${version}-${asset.name}`)
-    if (!(fs.existsSync(target) && fs.statSync(target).size === asset.size)) {
+    if (!(await isAsset(target, asset))) {
       send({ status: 'downloading', version, progress: 0 })
       const res = await net.fetch(asset.browser_download_url, { headers: { 'User-Agent': 'RoarPlay' } })
       if (!res.ok || !res.body) throw new Error(`download ${res.status}`)
@@ -74,7 +89,7 @@ async function check() {
         if (p !== last) { last = p; send({ progress: p }) }
       }
       await new Promise((ok, bad) => { out.end(); out.on('finish', ok); out.on('error', bad) })
-      if (asset.size && fs.statSync(part).size !== asset.size) throw new Error('incomplete download')
+      if (!(await isAsset(part, asset))) { fs.rmSync(part, { force: true }); throw new Error('the download is not complete') }
       fs.renameSync(part, target)
     }
     file = target
@@ -116,6 +131,9 @@ function install(relaunch) {
   return true
 }
 
+// Apple's own rule for "RoarPlay, signed by The Mad Lions"
+const OURS = `=anchor apple generic and identifier "com.themadlions.roarplay" and certificate leaf[subject.OU] = "${TEAM}"`
+
 // waits for RoarPlay to close, puts the new RoarPlay.app in place of the old (the old stays if anything fails), opens it
 const MAC_SWAP = `#!/bin/bash
 PID="$1"; DMG="$2"; APP="$3"; RELAUNCH="$4"
@@ -126,7 +144,7 @@ if hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$MNT" "$DMG" >/de
   # the new app keeps its own name, next to where the old one was
   DEST="$(dirname "$APP")/$(basename "$SRC")"
   EXE="$(defaults read "$SRC/Contents/Info" CFBundleExecutable 2>/dev/null)"
-  if [ -n "$SRC" ] && [ -n "$EXE" ] && ditto "$SRC" "$DEST.new" && [ -x "$DEST.new/Contents/MacOS/$EXE" ] && codesign --verify --deep --strict "$DEST.new" 2>/dev/null; then
+  if [ -n "$SRC" ] && [ -n "$EXE" ] && ditto "$SRC" "$DEST.new" && [ -x "$DEST.new/Contents/MacOS/$EXE" ] && codesign --verify --deep --strict "$DEST.new" 2>/dev/null && codesign --verify -R='${OURS}' "$DEST.new" 2>/dev/null; then
     rm -rf "$APP.old" && mv "$APP" "$APP.old"
     [ "$DEST" != "$APP" ] && rm -rf "$DEST"
     if mv "$DEST.new" "$DEST"; then rm -rf "$APP.old"; APP="$DEST"; else mv "$APP.old" "$APP"; rm -rf "$DEST.new"; fi
@@ -161,4 +179,4 @@ function start(ipcMain, onQuitting, onState) {
   timer = setInterval(() => { if (auto) check() }, EVERY)
 }
 
-module.exports = { start, check, restart, getState: () => state, MAC_SWAP }
+module.exports = { start, check, restart, getState: () => state, MAC_SWAP, OURS }

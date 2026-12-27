@@ -1,4 +1,4 @@
-# RoarPlay · where we stopped (3 Dec 2026)
+# RoarPlay · where we stopped (28 Dec 2026)
 
 Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Greek, friendly and concrete, no em dashes.
 
@@ -29,6 +29,19 @@ Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Gr
   in two groups with icons and values, the sliding lit lens, big title, round close, titled cards of rows, round pills.
 
 - 0.6.1: new icon (the Lab's one family of icons, 10 Nov 2026): build/icon.png and build/icon.svg.
+
+## 0.7.3 (28 Dec 2026, after the full check)
+- The 63 public logs of the camera checks were deleted: they held pictures of Alex's clips and parts of the SDKs. The
+  workflows print none of it any more; pictures go to the draft release camera-looks. braw-look.yml is gone.
+- ffmpeg 9.1 (was 6.1.1), each download fixed by its SHA-256 (scripts/fetch-ffmpeg.js). ffmpeg 9 lists a group's streams
+  together (parseProbe / parseDetail put them back in order) and speaks of tags it leaves out (qc leaves that out).
+- Electron 45.8.2, package-lock.json, npm ci everywhere.
+- The updater checks GitHub's SHA-256 and, on a Mac, that the new app is signed by our team; desktop.yml fails if macOS
+  or the updater would refuse the .dmg. Windows has no signature yet: there only the SHA-256 is checked.
+- With the side open nothing fades while it plays. Small windows: the popovers scroll, the settings' choices go under
+  their words, the gear stays in sight, Waveform is not cut.
+- Waiting for Alex: Windows signing, private repository, whose name is the owner (EULA, legal page), the privacy page's
+  wording (lawyer), the wordmark's colour, "beta", the design proposals P2 / P3 (one row of controls, an Adjust tab).
 
 ## 0.7.0 (3 Dec 2026)
 - Alex: "gather and group everything in the interface, now they get lost; a button that makes it a tiny player for
@@ -69,5 +82,5 @@ Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Gr
 
 ## How a camera fix is proved
 Alex sends a clip with RoarTransfer; run sdk.yml with the link and name braw-clip or r3d-clip; braw-check.yml /
-r3d-check.yml decode it at every scale and print a small JPEG as base64 between ==LOOK== markers: decode it and look
-at it before any release. Never ship a camera fix unseen.
+r3d-check.yml decode it at every scale and put small pictures in the draft release camera-looks: look at
+them before any release. Never print a picture or a clip's facts in a log: they are public. Never ship a camera fix unseen.

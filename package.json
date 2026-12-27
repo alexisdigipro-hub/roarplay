@@ -1,6 +1,6 @@
 {
   "name": "roarplay",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "RoarPlay: plays every video and every sound file, on your own computer. The Mad Lions Lab.",
   "main": "src/main.js",
   "scripts": {
@@ -14,7 +14,7 @@
   "author": "THEMADLIONS",
   "type": "commonjs",
   "devDependencies": {
-    "electron": "45.0.0",
+    "electron": "45.8.2",
     "electron-builder": "26.18.0"
   },
   "productName": "RoarPlay",

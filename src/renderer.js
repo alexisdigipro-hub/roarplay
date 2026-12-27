@@ -14,7 +14,7 @@ const DEFAULTS = {
   keepQueue: true, autoplayOpen: true, jumpSecs: 1, keepLook: true, startVolume: 'keep', keepSound: true, subAuto: true, subLang: '', idleSecs: 2, bezelTop: false, snapName: 'tc',
 };
 // RoarPlay opens the way it was left (Alex, 3 Nov): the side open or closed and its tab, the sound, the speed, the
-// loop, the tools behind the ⋯, the picture and the sound popovers; a fresh install opens with the side closed.
+// loop, the picture and the sound popovers; a fresh install opens with the side closed.
 // The small bezel closes the side only for as long as it lasts, so what is kept is the side from before it.
 let compactBefore = null;
 let S = { ...DEFAULTS };
@@ -96,7 +96,7 @@ const EL = {
   'Rating': 'Βαθμολογία', 'Markers': 'Markers', 'N adds one at the frame on screen': 'Το N βάζει έναν στο καρέ που βλέπεις', 'No markers yet.': 'Κανένας marker ακόμα.',
   'Choose a .cube…': 'Διάλεξε ένα .cube…', 'LUT amount': 'Ποσότητα LUT', 'Compare': 'Σύγκριση', 'Second file…': 'Δεύτερο αρχείο…', 'Wipe': 'Wipe', 'Side by side': 'Δίπλα δίπλα', 'The second file cannot be played here': 'Το δεύτερο αρχείο δεν παίζει εδώ',
   'Open files (Cmd/Ctrl+O)': 'Άνοιγμα αρχείων (Cmd/Ctrl+O)', 'More tools': 'Περισσότερα εργαλεία', 'Only the picture while it plays': 'Μόνο η εικόνα όσο παίζει',
-  'The controls fade when the mouse rests, and come back when it moves.': 'Τα κουμπιά σβήνουν όταν ηρεμεί το ποντίκι και γυρίζουν όταν κουνηθεί.',
+  'The controls fade when the mouse rests, and come back when it moves. With the side open they stay.': 'Τα κουμπιά σβήνουν όταν ηρεμεί το ποντίκι και γυρίζουν όταν κουνηθεί. Με το πλάι ανοιχτό μένουν.',
   'Tick the kinds you want, then Apply once. The Mac asks you to confirm each kind, so tick only what you need.': 'Τσέκαρε τα είδη που θες και πάτα Apply μία φορά. Το Mac ζητά επιβεβαίωση για κάθε είδος, γι\' αυτό τσέκαρε μόνο όσα χρειάζεσαι.',
   'all': 'όλα', 'none': 'κανένα', 'Apply': 'Εφαρμογή', 'Check': 'Έλεγχος', 'General': 'Γενικά', 'At start': 'Στην εκκίνηση',
   'Keep the list between sessions': 'Κράτα τη λίστα από φορά σε φορά', 'The files you had lined up are there again when RoarPlay opens.': 'Τα αρχεία που είχες στη σειρά είναι εκεί όταν ανοίγει το RoarPlay.',
@@ -982,13 +982,14 @@ $('#mute').addEventListener('click', () => setMuted(!S.muted));
 function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else $('#stage').requestFullscreen().catch(() => {}); }
 document.addEventListener('fullscreenchange', () => { setTimeout(() => { applyPicture(); fitWindow(false); }, 100); });
 function togglePip() { if (!cur || !hasPicture()) return; if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(() => {}); }
+// the controls fade only while the side is closed: with it open somebody is working with it (scopes, info, notes)
 let idleTimer = 0;
 document.addEventListener('mousemove', () => {
   $('#stage').classList.remove('idle'); document.body.classList.remove('idle'); document.body.classList.remove('idle-ui'); document.body.classList.add('show-bar');
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
     if (document.fullscreenElement && !v.paused) $('#stage').classList.add('idle');
-    if (!v.paused && !Object.values(POPS).some((id) => !$('#' + id).hidden) && $('#settings').hidden && !document.querySelector('.side:hover')) document.body.classList.add('idle-ui');
+    if (!v.paused && !Object.values(POPS).some((id) => !$('#' + id).hidden) && $('#settings').hidden && !S.side) document.body.classList.add('idle-ui');
     if (document.body.classList.contains('compact')) { document.body.classList.remove('show-bar'); if (!v.paused) document.body.classList.add('idle'); }
   }, S.idleSecs * 1000 + 200);
 });
@@ -1276,6 +1277,8 @@ const POPS = { speedBtn: 'popSpeed', subsBtn: 'popSubs', pictureBtn: 'popPicture
 function placePop(p, b) {
   const st = $('#stage').getBoundingClientRect(), r = b.getBoundingClientRect();
   p.style.bottom = `${Math.round(st.bottom - r.top + 8)}px`;
+  // never past the top of the window: what does not fit scrolls inside it
+  p.style.maxHeight = `${Math.max(120, Math.round(r.top - 8 - 12))}px`;
   const w = p.offsetWidth;
   const left = Math.max(14, Math.min(st.width - w - 14, r.left + r.width / 2 - st.left - w / 2));
   p.style.left = `${Math.round(left)}px`; p.style.right = 'auto';

@@ -23,7 +23,7 @@ goes through `t()` or a data-i18n attribute and gets its Greek.
 - Frames and timecode count from the file's first frame (`info.phase`, firstPacket at 0); the frame on screen is
   `shownTime` (requestVideoFrameCallback), the steps and the marks go from it; drop-frame when the file's timecode has `;`.
 - ffmpeg is a static binary per platform in `vendor/ffmpeg/<platform>-<arch>/` (scripts/fetch-ffmpeg.js, run by
-  `npm install`); packaged as `resources/bin/ffmpeg`. The Mac build makes arm64 and x64 from one machine.
+  `npm install`; 9.1 since 0.7.3, every download fixed by its SHA-256; the Linux one is nonfree, only for tests); packaged as `resources/bin/ffmpeg`. The Mac build makes arm64 and x64 from one machine.
 - Look: RoarMail's Simba as the other Lab apps (floating graphite glass cards, red #d40000 that glows, the chosen thing
   lit from inside, 12px corners, Jost wordmark from src/fonts). Keep it in step with RoarMorph's theme.css.
 - Settings (the gear, Cmd/Ctrl+,): language, what happens at the end of a file, what the clock shows, playing quality
@@ -55,8 +55,8 @@ goes through `t()` or a data-i18n attribute and gets its Greek.
 - 0.5.0 RED R3D: helper/r3d.cpp, scripts/r3d-build.sh (universal, RED's dylibs beside it), SDK in draft release sdk-r3d.
   media.js carries a RED clip as info.braw with reader 'r3d' (readerPath, BGRA, s32le), one path for both readers.
 - Camera clips to prove on: Alex sends them with RoarTransfer, sdk.yml (name braw-clip / r3d-clip) keeps them in
-  draft releases (over 2 GB in parts); braw-check.yml and r3d-check.yml decode them at every scale and print a small
-  picture as base64 between ==LOOK== markers, to be looked at before a release. Never ship a camera fix unseen.
+  draft releases (over 2 GB in parts); braw-check.yml and r3d-check.yml decode them at every scale and put small
+  pictures in the draft release camera-looks, to be looked at before a release. The logs are public: never print a picture, a clip's facts or a part of an SDK there. Never ship a camera fix unseen.
 - 0.6.0 (Alex, 3 Nov): RoarPlay opens as it was left: the page's state is the `S` settings in localStorage (side false by
   default, sideTab, loop, moreOpen, volume, speed…; save() keeps the side from before the small bezel), the window's place,
   size, maximized and full screen are main.js window.json. Settings are RoarMail's sheet (index.html #settings: .set-side

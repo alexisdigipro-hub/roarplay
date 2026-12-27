@@ -9,10 +9,7 @@ W=$(mktemp -d)
 gh release download sdk-r3d -R "${GITHUB_REPOSITORY:-alexisdigipro-hub/roarplay}" -D "$W/zip"
 (cd "$W" && unzip -q "$(ls zip/*.zip | sort -V | tail -1)")
 SDK=$(ls -d "$W"/R3DSDK* | head -1); echo "SDK: $SDK"
-ls "$SDK/Lib" "$SDK/Lib/mac64" "$SDK/Redistributable" "$SDK/Redistributable/mac" 2>/dev/null || true
 LIB=$(ls "$SDK"/Lib/mac64/libR3DSDK-libcpp*.a 2>/dev/null | head -1); echo "lib: $LIB"; lipo -info "$LIB" || true
-# how RED's own Mac samples link
-find "$SDK/Sample code" -iname "makefile*" | head -3 | while read -r m; do echo "== $m"; grep -i "mac\|darwin\|framework\|LDFLAGS\|LIBS" "$m" | head -12; done || true
 mkdir -p build/helper
 rm -f build/helper/roarplay-r3d build/helper/REDR3D*.dylib build/helper/RED*.dylib
 cp "$SDK"/Redistributable/mac/*.dylib build/helper/
@@ -33,7 +30,7 @@ if gh release download sdk-r3d-clip -R "${GITHUB_REPOSITORY:-alexisdigipro-hub/r
   for P in "$W"/clip/*.part-aa; do if [ -e "$P" ]; then cat "${P%.part-aa}".part-* > "${P%.part-aa}" && rm "${P%.part-aa}".part-*; fi; done
   set +o pipefail # head stops the reader early on purpose
   C=$(ls "$W"/clip/*.R3D "$W"/clip/*.r3d 2>/dev/null | head -1)
-  INFO=$(build/helper/roarplay-r3d info "$C"); echo "info: $INFO"
+  INFO=$(build/helper/roarplay-r3d info "$C") # the clip's facts are not printed: this repository's logs are public
   WH=$(node -e "const i=JSON.parse(process.argv[1]); console.log(Math.floor(i.width/4)+'x'+Math.floor(i.height/4))" "$INFO")
   WANT=$(node -e "const [w,h]=process.argv[1].split('x'); console.log(w*h*4)" "$WH")
   GOT=$(build/helper/roarplay-r3d video "$C" 0 4 | head -c "$WANT" | wc -c | tr -d ' ')
