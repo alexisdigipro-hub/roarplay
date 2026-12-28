@@ -16,7 +16,7 @@
     <button class="btn sm upd" id="update" hidden><span class="dot"></span><span data-i18n>Restart to update</span></button>
     <button class="ib" id="open" data-i18n-label="Open files (Cmd/Ctrl+O)" aria-label="Open files (Cmd/Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
     <button class="ib" id="openUrl" data-i18n-label="Open a web address (Cmd/Ctrl+U)" aria-label="Open a web address (Cmd/Ctrl+U)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></button>
-    <div class="seg panels" id="sideTab"><button data-v="queue" data-i18n>Queue</button><button data-v="info" data-i18n>Info</button><button data-v="scopes" data-i18n>Scopes</button><button data-v="notes" data-i18n>Notes</button></div>
+    <div class="seg panels" id="sideTab"><button data-v="queue" data-i18n>Queue</button><button data-v="info" data-i18n>Info</button><button data-v="adjust" data-i18n>Adjust</button><button data-v="scopes" data-i18n>Scopes</button><button data-v="notes" data-i18n>Notes</button></div>
     <button class="ib" id="openSettings" data-i18n-label="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
 
@@ -74,8 +74,9 @@
         </div>
         <div class="row">
           <div class="clock">
-            <button class="tc" id="tc" data-i18n-label="Timecode, time or frames" aria-label="Timecode, time or frames">00:00:00:00</button>
-            <span class="len" id="len"></span>
+            <button class="tc" id="tc" data-i18n-label="Go to a timecode (G)" aria-label="Go to a timecode (G)">00:00:00:00</button>
+            <input class="tc tc-in" id="tcIn" type="text" hidden spellcheck="false" autocomplete="off" data-i18n-label="Go to a timecode (G)" aria-label="Go to a timecode (G)" />
+            <button class="len" id="len" data-i18n-label="Timecode, time or frames" aria-label="Timecode, time or frames"></button>
           </div>
           <div class="keys">
             <button class="ib" id="markIn" data-i18n-label="Mark in (I)" aria-label="Mark in (I)"><svg viewBox="0 0 24 24"><path d="M8 5v14M8 5h5M8 19h5"/></svg></button>
@@ -88,6 +89,20 @@
             <button class="ib clear" id="clearIO" hidden data-i18n-label="Clear in and out (Alt+X)" aria-label="Clear in and out (Alt+X)"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
           </div>
           <div class="tools">
+            <div class="tgroup" id="playTools" data-i18n-label="Tools" aria-label="Tools">
+              <button class="tb" id="loop" data-i18n-label="Loop (Cmd/Ctrl+L)" aria-label="Loop (Cmd/Ctrl+L)"><svg viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg><span class="tw" data-i18n>Loop</span></button>
+              <button class="tb txt" id="speedBtn" data-i18n-label="Speed" aria-label="Speed">1×</button>
+              <button class="tb" id="subsBtn" data-i18n-label="Subtitles (S)" aria-label="Subtitles (S)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12h4M13 12h4M7 15.5h7"/></svg><span class="tw" data-i18n>Subtitles</span></button>
+              <button class="tb" id="rotBtn" data-i18n-label="Turn the picture 90°" aria-label="Turn the picture 90°"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span class="tw" data-i18n>Turn</span></button>
+              <button class="tb" id="picSpeed" hidden data-i18n-label="Slow motion: the picture plays faster, the sound as it is, so they meet" aria-label="Slow motion: the picture plays faster, the sound as it is, so they meet"><svg viewBox="0 0 24 24"><path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/></svg><span class="tw" id="picSpeedW">Slow motion</span></button>
+              <button class="tb txt" id="rawRes" hidden data-i18n-label="Camera RAW: Auto, Full, Half or Low resolution while it plays" aria-label="Camera RAW: Auto, Full, Half or Low resolution while it plays">Auto</button>
+              <button class="tb" id="snap" data-i18n-label="Save this frame as a picture (Cmd/Ctrl+Shift+S)" aria-label="Save this frame as a picture (Cmd/Ctrl+Shift+S)"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/></svg><span class="tw" data-i18n>Save frame</span></button>
+            </div>
+            <!-- in full screen there is no side: Picture and Sound open over the transport there -->
+            <div class="tgroup only-full">
+              <button class="tb" id="pictureBtn" data-i18n-label="Picture: frame, aspect, look" aria-label="Picture: frame, aspect, look"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M3 15h18" opacity=".5"/></svg><span class="tw" data-i18n>Picture</span></button>
+              <button class="tb" id="audioBtn" data-i18n-label="Sound: tracks, equalizer, output" aria-label="Sound: tracks, equalizer, output"><svg viewBox="0 0 24 24"><path d="M5 10v4M9 6v12M13 9v6M17 4v16M21 11v2"/></svg><span class="tw" data-i18n>Sound</span></button>
+            </div>
             <div class="vol">
               <button class="ib" id="mute" data-i18n-label="Sound on or off (M)" aria-label="Sound on or off (M)"><svg class="i-on" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><svg class="i-off" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
               <input type="range" id="volume" min="0" max="1" step="0.01" data-i18n-label="Volume" aria-label="Volume" />
@@ -97,23 +112,6 @@
             <button class="ib" id="miniBtn" data-i18n-label="Mini player: one small line at the edge of the screen (Cmd/Ctrl+Shift+M)" aria-label="Mini player: one small line at the edge of the screen (Cmd/Ctrl+Shift+M)"><svg viewBox="0 0 24 24"><rect x="3" y="15" width="18" height="5" rx="2.5"/><path d="M8 4h8M12 4v7M9 8l3 3 3-3"/></svg></button>
             <button class="ib" id="compact" data-i18n-label="Small bezel: only the picture (B)" aria-label="Small bezel: only the picture (B)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="7" y="8" width="10" height="8" rx="1" opacity=".55"/></svg></button>
             <button class="ib" id="full" data-i18n-label="Full screen (F)" aria-label="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-          </div>
-        </div>
-        <div class="toolbar" id="toolbar">
-          <div class="tgroup" data-i18n-label="Playing" aria-label="Playing">
-            <button class="tb" id="loop" data-i18n-label="Loop (Cmd/Ctrl+L)" aria-label="Loop (Cmd/Ctrl+L)"><svg viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg><span class="tw" data-i18n>Loop</span></button>
-            <button class="tb txt" id="speedBtn" data-i18n-label="Speed" aria-label="Speed">1×</button>
-            <button class="tb" id="subsBtn" data-i18n-label="Subtitles (S)" aria-label="Subtitles (S)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12h4M13 12h4M7 15.5h7"/></svg><span class="tw" data-i18n>Subtitles</span></button>
-          </div>
-          <div class="tgroup" data-i18n-label="Picture" aria-label="Picture">
-            <button class="tb" id="pictureBtn" data-i18n-label="Picture: frame, aspect, look" aria-label="Picture: frame, aspect, look"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M3 15h18" opacity=".5"/></svg><span class="tw" data-i18n>Picture</span></button>
-            <button class="tb" id="rotBtn" data-i18n-label="Turn the picture 90°" aria-label="Turn the picture 90°"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span class="tw" data-i18n>Turn</span></button>
-            <button class="tb" id="picSpeed" hidden data-i18n-label="Slow motion: the picture plays faster, the sound as it is, so they meet" aria-label="Slow motion: the picture plays faster, the sound as it is, so they meet"><svg viewBox="0 0 24 24"><path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/></svg><span class="tw" id="picSpeedW">Slow motion</span></button>
-            <button class="tb txt" id="rawRes" hidden data-i18n-label="Camera RAW: Auto, Full, Half or Low resolution while it plays" aria-label="Camera RAW: Auto, Full, Half or Low resolution while it plays">Auto</button>
-            <button class="tb" id="snap" data-i18n-label="Save this frame as a picture (Cmd/Ctrl+Shift+S)" aria-label="Save this frame as a picture (Cmd/Ctrl+Shift+S)"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/></svg><span class="tw" data-i18n>Save frame</span></button>
-          </div>
-          <div class="tgroup" data-i18n-label="Sound" aria-label="Sound">
-            <button class="tb" id="audioBtn" data-i18n-label="Sound: tracks, equalizer, output" aria-label="Sound: tracks, equalizer, output"><svg viewBox="0 0 24 24"><path d="M5 10v4M9 6v12M13 9v6M17 4v16M21 11v2"/></svg><span class="tw" data-i18n>Sound</span></button>
           </div>
         </div>
       </div>
@@ -131,7 +129,21 @@
         <div class="pop-row"><span data-i18n>Size</span><div class="seg sm" id="subSize"><button data-v="s" data-i18n>Small</button><button data-v="m" data-i18n>Normal</button><button data-v="l" data-i18n>Large</button></div></div>
         <div class="pop-row"><span data-i18n>Delay</span><div class="stepper"><button class="ib" id="subEarlier">−</button><b id="subDelay">0.0 s</b><button class="ib" id="subLater">+</button></div></div>
       </div>
-      <div class="pop" id="popPicture" hidden>
+    </section>
+
+    <aside class="side" id="side">
+      <div class="side-body" id="queueBox">
+        <ol class="queue" id="queue"></ol>
+        <div class="empty" id="queueEmpty" data-i18n>Drop files or folders to line them up.</div>
+        <div class="side-foot">
+          <button class="btn sm" id="addMore"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-i18n>Add</span></button>
+          <button class="ib" id="shuffle" data-i18n-label="Shuffle" aria-label="Shuffle"><svg viewBox="0 0 24 24"><path d="M3 7h4l10 10h4M17 3l4 4-4 4M3 17h4l2.5-2.5M14.5 9.5L17 7h4M17 13l4 4-4 4"/></svg></button>
+          <button class="ib" id="saveList" data-i18n-label="Save the list as M3U" aria-label="Save the list as M3U"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M8 4v5h7M8 20v-6h8v6"/></svg></button>
+          <span class="spacer"></span><button class="btn sm" id="clearQueue" data-i18n>Clear</button></div>
+      </div>
+      <!-- Adjust: the picture and the sound, beside the picture they change; in full screen they are popovers -->
+      <div class="side-body" id="adjustBox" hidden><div class="scopes" id="adjust">
+      <div class="box adj" id="popPicture">
         <div class="pop-h" data-i18n>Picture</div>
         <div class="pop-row"><span data-i18n>Frame</span><div class="seg sm" id="fitMode"><button data-v="contain" data-i18n>Fit</button><button data-v="cover" data-i18n>Fill</button><button data-v="none">1:1</button></div></div>
         <div class="pop-row"><span data-i18n>Aspect</span><div class="chips" id="aspectChips"><button data-v="0" data-i18n>Off</button><button data-v="2.39">2.39</button><button data-v="2">2.00</button><button data-v="1.85">1.85</button><button data-v="1.7778">16:9</button><button data-v="1.3333">4:3</button><button data-v="1">1:1</button><button data-v="0.8">4:5</button><button data-v="0.5625">9:16</button></div></div>
@@ -147,7 +159,7 @@
         <div class="pop-row"><button class="btn sm" id="pictureReset" data-i18n>Reset the picture</button><span class="spacer"></span>
           <label class="check"><input type="checkbox" id="followPic" /><span><span data-i18n>Window takes the picture's shape</span></span></label></div>
       </div>
-      <div class="pop" id="popAudio" hidden>
+      <div class="box adj" id="popAudio">
         <div class="pop-h" data-i18n>Sound</div>
         <div class="list" id="tracksList"></div>
         <div class="pop-row"><span data-i18n>Hear</span><div class="chips" id="chanChips"><button data-v="stereo" data-i18n>Stereo</button><button data-v="left" data-i18n>Left</button><button data-v="right" data-i18n>Right</button><button data-v="mono" data-i18n>Mono</button><button data-v="swap" data-i18n>Swapped</button><button data-v="center" data-i18n>Centre only</button><button data-v="surround" data-i18n>Surrounds only</button></div></div>
@@ -156,18 +168,7 @@
         <div class="pop-row eq-head"><span data-i18n>Equalizer</span><div class="chips" id="eqPresets"><button data-v="flat" data-i18n>Flat</button><button data-v="voice" data-i18n>Voice</button><button data-v="bass" data-i18n>Bass</button><button data-v="bright" data-i18n>Bright</button></div></div>
         <div class="eq" id="eq"></div>
       </div>
-    </section>
-
-    <aside class="side" id="side">
-      <div class="side-body" id="queueBox">
-        <ol class="queue" id="queue"></ol>
-        <div class="empty" id="queueEmpty" data-i18n>Drop files or folders to line them up.</div>
-        <div class="side-foot">
-          <button class="btn sm" id="addMore"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-i18n>Add</span></button>
-          <button class="ib" id="shuffle" data-i18n-label="Shuffle" aria-label="Shuffle"><svg viewBox="0 0 24 24"><path d="M3 7h4l10 10h4M17 3l4 4-4 4M3 17h4l2.5-2.5M14.5 9.5L17 7h4M17 13l4 4-4 4"/></svg></button>
-          <button class="ib" id="saveList" data-i18n-label="Save the list as M3U" aria-label="Save the list as M3U"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M8 4v5h7M8 20v-6h8v6"/></svg></button>
-          <span class="spacer"></span><button class="btn sm" id="clearQueue" data-i18n>Clear</button></div>
-      </div>
+      </div></div>
       <!-- Scopes: the sound's meters and loudness, the picture's scopes, the GOP and the bitrate, the QC report -->
       <div class="side-body" id="scopesBox" hidden>
         <div class="scopes">
