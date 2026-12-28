@@ -131,8 +131,8 @@ function install(relaunch) {
   return true
 }
 
-// Apple's own rule for "RoarPlay, signed by The Mad Lions"
-const OURS = `=anchor apple generic and identifier "com.themadlions.roarplay" and certificate leaf[subject.OU] = "${TEAM}"`
+// Apple's own rule for "RoarPlay, signed by The Mad Lions"; it follows codesign's -R= , so it has no = of its own
+const OURS = `anchor apple generic and identifier "com.themadlions.roarplay" and certificate leaf[subject.OU] = "${TEAM}"`
 
 // waits for RoarPlay to close, puts the new RoarPlay.app in place of the old (the old stays if anything fails), opens it
 const MAC_SWAP = `#!/bin/bash

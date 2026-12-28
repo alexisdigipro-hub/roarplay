@@ -76,6 +76,9 @@ const ok = (what) => { n++; console.log(`  ✓ ${what}`); };
   const asked = [...src('preload.js').matchAll(/invoke\('([^']+)'/g)].map((x) => x[1]);
   const answered = new Set([...(src('main.js') + src('updater.js')).matchAll(/handle\('([^']+)'/g)].map((x) => x[1]));
   assert.ok(asked.length > 30); assert.deepStrictEqual(asked.filter((x) => !answered.has(x)), []);
+  // codesign -R= takes the rule itself: with a second = in front it is a syntax error, and every update would be refused
+  const rule = src('updater.js').match(/const OURS = `(.*)`/)[1];
+  assert.ok(rule.startsWith('anchor apple generic and ')); assert.ok(src('updater.js').includes("-R='${OURS}'"));
   ok('every question of the page is answered');
 
   console.log('the ffmpeg that plays');
