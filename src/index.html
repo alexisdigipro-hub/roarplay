@@ -218,7 +218,7 @@
   </main>
   <div class="toast" id="toast" hidden></div>
   <!-- a marker's note: a small line at the bar -->
-  <div class="note-ask" id="noteAsk" hidden><input type="text" id="noteField" spellcheck="true" /><button class="btn sm main" id="noteSave" data-i18n>Add</button><button class="ib" id="noteCancel" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="note-ask" id="noteAsk" hidden><input type="text" id="noteField" data-i18n-label="Note" aria-label="Note" spellcheck="true" /><button class="btn sm main" id="noteSave" data-i18n>Add</button><button class="ib" id="noteCancel" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 
   <!-- the mini player (Alex, 3 Dec): one small line at the edge of the screen, for music -->
   <div class="mini" id="mini" hidden>
@@ -305,7 +305,7 @@
         <section class="set-sec">
           <h4 class="set-sub" data-i18n>While it plays</h4>
           <div class="set-group">
-            <label class="check"><input type="checkbox" id="quiet" /><span><span data-i18n>Only the picture while it plays</span><small data-i18n>The controls fade when the mouse rests, and come back when it moves.</small></span></label>
+            <label class="check"><input type="checkbox" id="quiet" /><span><span data-i18n>Only the picture while it plays</span><small data-i18n>The controls fade when the mouse rests, and come back when it moves. With the side open they stay.</small></span></label>
             <div class="set-row"><span><span data-i18n>They fade after</span></span><div class="seg" id="idleSecs"><button data-v="1">1 s</button><button data-v="2">2 s</button><button data-v="4">4 s</button></div></div>
           </div>
         </section>
@@ -406,7 +406,7 @@
     <div class="sheet ask" role="dialog" aria-modal="true">
       <h3 data-i18n>Open a web address</h3>
       <p data-i18n>A direct link to a video or sound file (http or https). Pages like YouTube are not links to files: RoarGrab saves those.</p>
-      <input type="text" id="urlField" placeholder="https://…" spellcheck="false" />
+      <input type="text" id="urlField" data-i18n-label="Web address" aria-label="Web address" placeholder="https://…" spellcheck="false" />
       <div class="ask-row"><button class="btn sm" id="urlCancel" data-i18n>Cancel</button><button class="btn sm main" id="urlGo" data-i18n>Open</button></div>
     </div>
   </div>

@@ -70,6 +70,14 @@ const ok = (what) => { n++; console.log(`  ✓ ${what}`); };
   assert.strictEqual(m.plan({ ...hevc, video: { ...hevc.video, pixfmt: 'yuv422p10le' } }, 'x.mkv', 'darwin').mode, 'transcode');
   ok('HEVC 4:2:0 copied where the system decodes it, 4:2:2 made again everywhere');
 
+  console.log('the window and the app');
+  // every question the page may ask has somebody to answer it (0.3.2 lost six of them, and six buttons did nothing)
+  const src = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
+  const asked = [...src('preload.js').matchAll(/invoke\('([^']+)'/g)].map((x) => x[1]);
+  const answered = new Set([...(src('main.js') + src('updater.js')).matchAll(/handle\('([^']+)'/g)].map((x) => x[1]));
+  assert.ok(asked.length > 30); assert.deepStrictEqual(asked.filter((x) => !answered.has(x)), []);
+  ok('every question of the page is answered');
+
   console.log('the ffmpeg that plays');
   const info = (await probe('prores.mov')).info;
   let a = m.streamArgs(P('prores.mov'), info, 'transcode', 5.5, { part: 'video' });
@@ -104,6 +112,10 @@ const ok = (what) => { n++; console.log(`  ✓ ${what}`); };
   assert.strictEqual(pd.streams.length, 3); assert.strictEqual(pd.streams[0].type, 'Video'); assert.strictEqual(pd.streams[0].tags.timecode, '01:00:00:00'); assert.deepStrictEqual(pd.streams[0].flags, ['default']);
   assert.strictEqual(pd.streams[2].type, 'Data'); assert.strictEqual(pd.format.tags.major_brand, 'qt  ');
   const sd = (await probe('song.mp3')).info.detail; assert.strictEqual(sd.format.tags.artist, 'The Mad Lions'); assert.strictEqual(sd.streams[0].type, 'Audio');
+  // ffmpeg 9 tells the streams of a group together: they come back in the file's order, and the first picture is the first
+  const group = "Input #0, mov, from 'x':\n  Duration: 00:00:02.00, start: 0.000000, bitrate: 1 kb/s\n  Stream group #0:0[0x4]: Track Reference:\n    Stream #0:2[0x3]: Video: h264 (High) (avc1 / 0x31637661), yuv420p, 640x360, 25 fps, 25 tbr (default)\n    Stream #0:3[0x4](eng): Data: none (tmcd / 0x64636D74)\n  Stream #0:0[0x1]: Video: prores (HQ) (apch / 0x68637061), yuv422p10le, 1920x1080, 25 fps, 25 tbr (default)\n  Stream #0:1[0x2]: Audio: pcm_s16le (sowt / 0x74776F73), 48000 Hz, stereo, s16, 1536 kb/s (default)\n";
+  assert.deepStrictEqual(m.parseDetail(group).streams.map((x) => x.index), [0, 1, 2, 3]);
+  assert.strictEqual(m.parseProbe(group).video.codec, 'prores');
   ok('every stream with its tags and flags, the wrapper with its tags');
   fs.mkdirSync(P('seq')); ff('-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=24', '-t', '1', P('seq/A001_0007.png').replace('0007', '%04d'));
   const seq = m.sequenceOf(P('seq/A001_0003.png'));
@@ -139,6 +151,12 @@ const ok = (what) => { n++; console.log(`  ✓ ${what}`); };
   const sil = q.findings.find((x) => x.kind === 'silence'); assert.ok(Math.abs(sil.t - 5) < 0.1);
   assert.ok(typeof q.summary.integrated === 'number' && q.summary.integrated < -10 && q.summary.integrated > -40, `LUFS ${q.summary.integrated}`);
   assert.ok(typeof q.summary.truePeak === 'number');
+  // a good file has nothing wrong in its report (ffmpeg 9 speaks of tags it leaves out: not a finding), a hurt one has
+  const good = await m.qc(P('prores.mov'), (await probe('prores.mov')).info);
+  assert.deepStrictEqual(good.findings.filter((x) => x.kind === 'decode'), []);
+  const hurt = fs.readFileSync(P('h264.mkv')); for (let k = Math.floor(hurt.length / 2); k < hurt.length / 2 + 4000; k++) hurt[k] = 0x5a; fs.writeFileSync(P('hurt.mkv'), hurt);
+  const bad = await m.qc(P('hurt.mkv'), (await probe('hurt.mkv')).info);
+  assert.ok(bad.findings.some((x) => x.kind === 'decode'));
   ok('black and silence found with their times, the loudness measured');
   const cube = m.parseCube('TITLE "x"\nLUT_3D_SIZE 2\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n');
   assert.strictEqual(cube.size, 2); assert.strictEqual(cube.dim, 3); assert.strictEqual(cube.data.length, 24); assert.strictEqual(cube.title, 'x');

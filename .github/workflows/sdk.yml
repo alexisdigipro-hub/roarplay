@@ -3,7 +3,7 @@ name: Bring in a camera SDK
 # The camera makers' SDKs (Blackmagic RAW, RED R3D) cannot be downloaded by a script: Alex downloads them from the
 # maker's page and sends them with RoarTransfer. This copies them from the RoarTransfer link into a draft release of
 # this repository (a draft is seen only by the repository's people, never published), where desktop.yml finds them.
-# It also prints what is inside each one, so the code that uses them can be written against the real headers.
+# The logs are PUBLIC: the link and what is inside the files are never printed.
 on:
   workflow_dispatch:
     inputs:
@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          T="${{ inputs.token }}"; T="${T##*/}"; T="${T%%#*}"; T="${T%%\?*}"
+          T="$(jq -r .inputs.token "$GITHUB_EVENT_PATH")"; echo "::add-mask::$T"; T="${T##*/}"; T="${T%%#*}"; T="${T%%\?*}"; echo "::add-mask::$T"
           curl -sS -H 'apikey: sb_publishable_7mQ3e0NH5lCmdoIKx2-FUA_EgCoXx9X' "https://bzmjhbnwhdwmncxkqkdl.supabase.co/functions/v1/roar-transfer-get?t=$T" > get.json
           node -e '
             const d = require("./get.json");
@@ -38,7 +38,7 @@ jobs:
             const seen = new Set(); const out = [];
             for (const f of files) { const k = f.token || f.url || (f.pcloud && f.pcloud.code); if (seen.has(k)) continue; seen.add(k); out.push({ name: f.name || "file", url: f.url || "", pcloud: f.pcloud || null }); }
             require("fs").writeFileSync("files.json", JSON.stringify(out, null, 1));
-            console.log(out.map((f) => f.name).join("\n"));
+            console.log(out.length + " files");
           '
       - name: Download them
         shell: bash
@@ -59,21 +59,8 @@ jobs:
             })();
           ' > list.tsv
           while IFS=$'\t' read -r name url; do
-            echo "↓ $name"; curl -sSL --retry 3 -o "sdk/$name" "$url"; ls -la "sdk/$name"
+            curl -sSL --retry 3 -o "sdk/$name" "$url"
           done < list.tsv
-      - name: What is inside
-        shell: bash
-        run: |
-          cd sdk
-          for f in *; do
-            echo "===== $f"; file "$f"
-            case "$f" in
-              *.zip) unzip -l "$f" | head -400 ;;
-              *.tar|*.tar.gz|*.tgz) tar -tf "$f" | head -400 ;;
-              *.dmg) 7z l "$f" 2>/dev/null | head -400 || true ;;
-              *.pkg) 7z l "$f" 2>/dev/null | head -200 || true ;;
-            esac
-          done
       - name: Keep them in a draft release
         shell: bash
         run: |
@@ -81,6 +68,5 @@ jobs:
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --draft --title "$TAG (private, for the build)" --notes "Camera SDK files for the build. Draft: never published."
           # a release file must be under 2 GB: a bigger one (a camera clip) goes up in parts, name.part-aa, -ab... (cat joins them)
           for f in sdk/*; do if [ "$(stat -c %s "$f")" -ge 2000000000 ]; then split -b 1900m "$f" "$f.part-" && rm "$f"; fi; done
-          ls -la sdk
-          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber sdk/*
-          gh release view "$TAG" -R "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber sdk/* >/dev/null
+          echo "$(ls sdk | wc -l) files kept"

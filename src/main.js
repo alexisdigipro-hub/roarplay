@@ -297,6 +297,7 @@ ipcMain.handle('cover', async (_e, file) => { const b = await media.cover(file);
 // the frame on screen as a picture: beside the file, on the Desktop or in a chosen folder (Settings > Saved frames)
 ipcMain.handle('snapshot', async (_e, { file, at, label, info, format = 'png', where = 'beside', folder = '' }) => {
   const ext = format === 'jpg' ? 'jpg' : 'png';
+  label = String(label).replace(/[\\/:*?"<>|\x00-\x1f]/g, '-'); // only a name, never a way into another folder
   const stem = media.isUrl(file) ? 'RoarPlay' : path.parse(file).name;
   let dir = where === 'folder' && folder ? folder : where === 'desktop' || media.isUrl(file) ? app.getPath('desktop') : path.dirname(file);
   try { fs.accessSync(dir, fs.constants.W_OK); } catch { dir = app.getPath('desktop'); }
@@ -321,6 +322,34 @@ ipcMain.handle('save-list', async (_e, { files, lang }) => {
   const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), lang === 'el' ? 'Λίστα.m3u8' : 'List.m3u8'), filters: [{ name: 'M3U', extensions: ['m3u8', 'm3u'] }] });
   if (r.canceled || !r.filePath) return null;
   fs.writeFileSync(r.filePath, '#EXTM3U\n' + files.map((f) => `#EXTINF:-1,${path.basename(f)}\n${f}`).join('\n') + '\n');
+  return r.filePath;
+});
+
+// the professional side (0.3): the packets, the QC report, a LUT, the notes saved out
+const scans = new Map(); // file -> packets, kept while the app runs
+ipcMain.handle('packets', async (_e, { file, info }) => {
+  if (scans.has(file)) return scans.get(file);
+  const pk = await media.packets(file, info, { onProgress: (p) => win?.webContents.send('scan-progress', { file, p }) });
+  if (scans.size > 20) scans.delete(scans.keys().next().value);
+  scans.set(file, pk);
+  return pk;
+});
+ipcMain.handle('qc', (_e, { file, info }) => media.qc(file, info, { onProgress: (p) => win?.webContents.send('qc-progress', { file, p }) }));
+ipcMain.handle('pick-lut', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'LUT (.cube)', extensions: ['cube'] }] });
+  if (r.canceled) return null;
+  try { return { file: r.filePaths[0], lut: media.parseCube(fs.readFileSync(r.filePaths[0], 'utf8')) }; } catch (e) { return { file: r.filePaths[0], error: e.message }; }
+});
+ipcMain.handle('read-lut', (_e, file) => { try { return { file, lut: media.parseCube(fs.readFileSync(file, 'utf8')) }; } catch (e) { return { file, error: e.message }; } });
+ipcMain.handle('pick-one', async (_e, lang) => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: lang === 'el' ? 'Βίντεο και ήχος' : 'Video and sound', extensions: ALL }, { name: lang === 'el' ? 'Όλα τα αρχεία' : 'All files', extensions: ['*'] }] });
+  return r.canceled ? null : r.filePaths[0];
+});
+// the notes (markers, rating, the QC report) saved as a text file the person names: CSV, EDL or plain text
+ipcMain.handle('save-text', async (_e, { name, text, ext, lang }) => {
+  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), name), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+  if (r.canceled || !r.filePath) return null;
+  fs.writeFileSync(r.filePath, text);
   return r.filePath;
 });
 function readList(p) {

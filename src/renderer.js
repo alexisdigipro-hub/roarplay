@@ -14,7 +14,7 @@ const DEFAULTS = {
   keepQueue: true, autoplayOpen: true, jumpSecs: 1, keepLook: true, startVolume: 'keep', keepSound: true, subAuto: true, subLang: '', idleSecs: 2, bezelTop: false, snapName: 'tc',
 };
 // RoarPlay opens the way it was left (Alex, 3 Nov): the side open or closed and its tab, the sound, the speed, the
-// loop, the tools behind the ⋯, the picture and the sound popovers; a fresh install opens with the side closed.
+// loop, the picture and the sound popovers; a fresh install opens with the side closed.
 // The small bezel closes the side only for as long as it lasts, so what is kept is the side from before it.
 let compactBefore = null;
 let S = { ...DEFAULTS };
@@ -93,10 +93,10 @@ const EL = {
   'Integrated': 'Integrated', 'Loudness range': 'Εύρος (LRA)', 'True peak': 'True peak', 'Keyframes': 'Keyframes', 'GOP': 'GOP',
   'Nothing found: no black, no frozen picture, no silence, no missing frames, no decode errors.': 'Δεν βρέθηκε τίποτα: ούτε μαύρο, ούτε παγωμένη εικόνα, ούτε σιωπή, ούτε χαμένα καρέ, ούτε σφάλματα αποκωδικοποίησης.',
   'Black': 'Μαύρο', 'Frozen': 'Παγωμένο', 'Silence': 'Σιωπή', 'Decode error': 'Σφάλμα αποκωδικοποίησης', 'Missing frames': 'Χαμένα καρέ',
-  'Rating': 'Βαθμολογία', 'Markers': 'Markers', 'N adds one at the frame on screen': 'Το N βάζει έναν στο καρέ που βλέπεις', 'No markers yet.': 'Κανένας marker ακόμα.',
+  'Rating': 'Βαθμολογία', 'Note': 'Σημείωση', 'Web address': 'Διεύθυνση web', 'Markers': 'Markers', 'N adds one at the frame on screen': 'Το N βάζει έναν στο καρέ που βλέπεις', 'No markers yet.': 'Κανένας marker ακόμα.',
   'Choose a .cube…': 'Διάλεξε ένα .cube…', 'LUT amount': 'Ποσότητα LUT', 'Compare': 'Σύγκριση', 'Second file…': 'Δεύτερο αρχείο…', 'Wipe': 'Wipe', 'Side by side': 'Δίπλα δίπλα', 'The second file cannot be played here': 'Το δεύτερο αρχείο δεν παίζει εδώ',
   'Open files (Cmd/Ctrl+O)': 'Άνοιγμα αρχείων (Cmd/Ctrl+O)', 'More tools': 'Περισσότερα εργαλεία', 'Only the picture while it plays': 'Μόνο η εικόνα όσο παίζει',
-  'The controls fade when the mouse rests, and come back when it moves.': 'Τα κουμπιά σβήνουν όταν ηρεμεί το ποντίκι και γυρίζουν όταν κουνηθεί.',
+  'The controls fade when the mouse rests, and come back when it moves. With the side open they stay.': 'Τα κουμπιά σβήνουν όταν ηρεμεί το ποντίκι και γυρίζουν όταν κουνηθεί. Με το πλάι ανοιχτό μένουν.',
   'Tick the kinds you want, then Apply once. The Mac asks you to confirm each kind, so tick only what you need.': 'Τσέκαρε τα είδη που θες και πάτα Apply μία φορά. Το Mac ζητά επιβεβαίωση για κάθε είδος, γι\' αυτό τσέκαρε μόνο όσα χρειάζεσαι.',
   'all': 'όλα', 'none': 'κανένα', 'Apply': 'Εφαρμογή', 'Check': 'Έλεγχος', 'General': 'Γενικά', 'At start': 'Στην εκκίνηση',
   'Keep the list between sessions': 'Κράτα τη λίστα από φορά σε φορά', 'The files you had lined up are there again when RoarPlay opens.': 'Τα αρχεία που είχες στη σειρά είναι εκεί όταν ανοίγει το RoarPlay.',
@@ -124,6 +124,8 @@ function applyLang() {
   document.documentElement.lang = S.lang;
   for (const el of $$('[data-i18n]')) { el.dataset.en ??= el.textContent; el.textContent = t(el.dataset.en); }
   for (const el of $$('[data-i18n-html]')) { el.dataset.en ??= el.innerHTML; el.innerHTML = t(el.dataset.en); }
+  // a field alone in its row takes the row's words as its name, for whoever listens to the screen
+  for (const el of $$('.pop-row > input, .pop-row > select, .set-row > input, .set-row > select')) { const w = el.parentElement.querySelector('[data-i18n]'); if (w) el.setAttribute('aria-label', w.textContent.trim()); }
   for (const el of $$('[data-i18n-label]')) { const k = el.dataset.i18nLabel; el.setAttribute('aria-label', t(k)); el.title = t(k); }
   drawKeys();
   if (cur) { drawFacts(); drawSubsList(); drawTracks(); }
@@ -789,7 +791,9 @@ function parseVtt(text) {
     const i = lines.findIndex((l) => l.includes('-->'));
     if (i < 0) continue;
     const [a, b] = lines[i].split('-->');
-    const html = lines.slice(i + 1).join('\n').replace(/<\/?(?:v|c|lang|ruby|rt)[^>]*>/g, '').replace(/<(\/?)(i|b|u)[^>]*>/g, '<$1$2>').replace(/<[^>]*>/g, (x) => (/^<\/?(i|b|u)>$/.test(x) ? x : ''));
+    // i, b and u stay marks, any other mark goes, and whatever < is left after that is a letter, never a mark
+    const html = lines.slice(i + 1).join('\n').replace(/<(\/?)([ibu])(?:[.\s][^<>]*)?>/gi, (_x, end, k) => `<${end}${k.toLowerCase()}>`).replace(/<(?!\/?[ibu]>)[^<>]*>/g, '')
+      .split(/(<\/?[ibu]>)/).map((x, n) => (n % 2 ? x : x.replace(/&(?!(?:amp|lt|gt|nbsp|lrm|rlm|quot|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))).join('');
     cues.push({ start: tm(a), end: tm(b), html: html.trim() });
   }
   return cues;
@@ -982,13 +986,14 @@ $('#mute').addEventListener('click', () => setMuted(!S.muted));
 function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else $('#stage').requestFullscreen().catch(() => {}); }
 document.addEventListener('fullscreenchange', () => { setTimeout(() => { applyPicture(); fitWindow(false); }, 100); });
 function togglePip() { if (!cur || !hasPicture()) return; if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(() => {}); }
+// the controls fade only while the side is closed: with it open somebody is working with it (scopes, info, notes)
 let idleTimer = 0;
 document.addEventListener('mousemove', () => {
   $('#stage').classList.remove('idle'); document.body.classList.remove('idle'); document.body.classList.remove('idle-ui'); document.body.classList.add('show-bar');
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
     if (document.fullscreenElement && !v.paused) $('#stage').classList.add('idle');
-    if (!v.paused && !Object.values(POPS).some((id) => !$('#' + id).hidden) && $('#settings').hidden && !document.querySelector('.side:hover')) document.body.classList.add('idle-ui');
+    if (!v.paused && !Object.values(POPS).some((id) => !$('#' + id).hidden) && $('#settings').hidden && !S.side) document.body.classList.add('idle-ui');
     if (document.body.classList.contains('compact')) { document.body.classList.remove('show-bar'); if (!v.paused) document.body.classList.add('idle'); }
   }, S.idleSecs * 1000 + 200);
 });
@@ -1276,6 +1281,8 @@ const POPS = { speedBtn: 'popSpeed', subsBtn: 'popSubs', pictureBtn: 'popPicture
 function placePop(p, b) {
   const st = $('#stage').getBoundingClientRect(), r = b.getBoundingClientRect();
   p.style.bottom = `${Math.round(st.bottom - r.top + 8)}px`;
+  // never past the top of the window: what does not fit scrolls inside it
+  p.style.maxHeight = `${Math.max(120, Math.round(r.top - 8 - 12))}px`;
   const w = p.offsetWidth;
   const left = Math.max(14, Math.min(st.width - w - 14, r.left + r.width / 2 - st.left - w / 2));
   p.style.left = `${Math.round(left)}px`; p.style.right = 'auto';
@@ -1410,7 +1417,7 @@ function drawGroups() {
     const on = exts.filter((e) => extOn.has(e)).length, mine = exts.filter((e) => extMine[e]).length;
     const state = mine === exts.length ? `<span class="state all">✓ RoarPlay</span>` : mine ? `<span class="state some">${mine}/${exts.length} RoarPlay</span>` : '<span class="state"></span>';
     return `<div class="grp" data-g="${i}"><div class="grp-row"><span><b>${esc(t(name))}</b><small>${esc(exts.join(' · '))}</small></span>${state}
-      <label class="check sm"><input type="checkbox" data-grp="${i}" ${on === exts.length ? 'checked' : ''}></label><button class="ib open" data-open="${i}" aria-label="Kinds"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      <label class="check sm"><input type="checkbox" data-grp="${i}" aria-label="${esc(t(name))}" ${on === exts.length ? 'checked' : ''}></label><button class="ib open" data-open="${i}" aria-label="Kinds"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
       <div class="grp-kinds">${exts.map((e) => `<button class="kind-pill ${extOn.has(e) ? 'on' : ''} ${extMine[e] ? 'mine' : ''}" data-ext="${e}"><i></i>${e}</button>`).join('')}</div></div>`;
   }).join('');
 }
@@ -1447,7 +1454,7 @@ $('#defaultApply').addEventListener('click', async () => {
 });
 drawGroups();
 
-// the tools behind the ⋯ button; the controls fade while it plays and the mouse rests
+// the controls fade while it plays and the mouse rests
 $('#quiet').checked = S.quiet; setBody('quiet', S.quiet);
 $('#quiet').addEventListener('input', (e) => { S.quiet = e.target.checked; save(); setBody('quiet', S.quiet); });
 
@@ -1773,7 +1780,7 @@ function drawNotes() {
   const n = noteOf();
   for (const b of $$('#stars button[data-r]')) b.classList.toggle('on', !!n && +b.dataset.r > 0 && +b.dataset.r <= n.rating);
   const box = $('#marks');
-  box.innerHTML = n ? n.marks.map((m, i) => `<div><b data-go="${i}">${esc(clockText(m.t))}</b><input data-i="${i}" value="${esc(m.text)}" placeholder="…"><button class="ib" data-del="${i}" aria-label="Remove">${X}</button></div>`).join('') : '';
+  box.innerHTML = n ? n.marks.map((m, i) => `<div><b data-go="${i}">${esc(clockText(m.t))}</b><input data-i="${i}" value="${esc(m.text)}" aria-label="${esc(t('Note'))}" placeholder="…"><button class="ib" data-del="${i}" aria-label="Remove">${X}</button></div>`).join('') : '';
   for (const el of $$('.bar .mk')) el.remove();
   const d = duration();
   if (n && d) { const frag = document.createDocumentFragment(); for (const m of n.marks) { const e = document.createElement('i'); e.className = 'mk'; e.style.left = `${(m.t / d) * 100}%`; e.title = m.text; frag.append(e); } $('#chaps').append(frag); }
@@ -1920,7 +1927,8 @@ function applyCompare() {
 function syncB(hard = false) {
   if (!B.cur) return;
   const want = Math.max(0, pos() + B.offset);
-  if (hard || Math.abs(B.v.currentTime - want) > 0.06) {
+  // while B is still on its way to a frame it is left to arrive: asked again every time, a heavy file never showed one
+  if (hard || (!B.v.seeking && Math.abs(B.v.currentTime - want) > 0.06)) {
     B.v.currentTime = want;
     if (B.mse) for (const P of Object.values(B.mse.parts)) if (!rangeAt(P.sb, want, 0)) feed(B, P, want);
   }

@@ -58,7 +58,7 @@ these is happening.
   named but cannot be shown.
 - **Speed** 0.25× to 4× (the 1× button, or [ and ], \ for normal), the voices keeping their pitch.
 - **Chapters**: ticks on the bar with their names, Page Up and Page Down, the list in Info.
-- **Picture** (the frame button, behind ⋯): Fit, Fill or 1:1; an aspect (2.39, 2.00, 1.85, 16:9, 4:3, 1:1, 4:5, 9:16) that
+- **Picture** (under the transport): Fit, Fill or 1:1; an aspect (2.39, 2.00, 1.85, 16:9, 4:3, 1:1, 4:5, 9:16) that
   reshapes the window itself and fills it with the picture (in full screen or the bezel, dark bands show the frame instead);
   zoom; turn, mirror, upside down; brightness, contrast, saturation. The window takes the picture's shape when a file
   opens and keeps it while you resize (can be turned off).
@@ -103,7 +103,7 @@ these is happening.
   language, the fade delay, the bezel on top, the saved frame's name, updates.
 - **Opens as you left it** (0.6.0, Alex 3 Nov): the window's place and size, maximized or full screen (userData/window.json,
   main.js readState / writeState; a place on a screen that is gone is dropped, the small bezel's size is never kept), the
-  side open or closed and its tab, the tools behind ⋯ open or closed, the loop, the volume and mute, the speed, the scope
+  side open or closed and its tab, the loop, the volume and mute, the speed, the scope
   and every popover choice. A fresh install opens with the side closed.
 - A stream starts playing once two seconds have come, and the window takes its shape before it starts, so the first
   seconds do not stutter.

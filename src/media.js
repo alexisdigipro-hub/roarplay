@@ -7,7 +7,8 @@
 //              the picture is copied as it is and only the sound is made AAC. Light: no picture is made again.
 //   transcode  the picture itself is made again as H.264 (ProRes, DNxHD/HR, MPEG-2, XDCAM, DV, WMV, MJPEG, GIF…)
 //   audio      sound the window cannot play (AC3, DTS, WMA, AIFF, ALAC, AMR…) comes as FLAC, so nothing is lost
-// Camera RAW (BRAW, R3D, ARRIRAW, Canon RAW, N-RAW) is none of these: their makers' own tools read them.
+// Blackmagic RAW and RED R3D play on a Mac through their makers' SDKs (helper/braw.cpp, helper/r3d.cpp); the other camera
+// RAW (ARRIRAW, Canon RAW, N-RAW) is named with the tool that opens it.
 const path = require('path');
 const { spawn, execFile } = require('child_process');
 
@@ -157,9 +158,10 @@ function parseProbe(text) {
     const [, index, lang, type, rest] = st;
     const p = parts(rest);
     const codec = (p[0] || '').split(' ')[0];
+    // ffmpeg 9 lists the streams of a group together, so not always in the file's order: the first is the lowest number
     if (type === 'Video') {
       if (/\(attached pic\)/.test(rest)) { info.cover = true; continue; }
-      if (info.video) continue;
+      if (info.video && info.video.index <= +index) continue;
       const size = p.find((x) => /^\d{2,5}x\d{2,5}/.test(x)) || '';
       const pix = p[1] && !/^\d{2,5}x\d{2,5}/.test(p[1]) ? p[1] : '';
       const fps = /([\d.]+) fps/.exec(rest) || /([\d.]+)k? tbr/.exec(rest);
@@ -175,10 +177,12 @@ function parseProbe(text) {
       const hz = /(\d+) Hz/.exec(rest);
       const kbs = /(\d+) kb\/s/.exec(rest);
       const bits = /\((\d+) bit\)/.exec(rest);
+      if (info.audio.some((a) => a.index === +index)) continue;
       info.audio.push({ index: +index, lang: lang && lang !== 'und' ? lang : '', codec, profile: profileOf(p[0]),
         sampleRate: hz ? +hz[1] : 0, channels: (p[2] || '').replace(/^1 channels$/, 'mono').replace(/^(\d+) channels$/, '$1 ch'), bits: bits ? +bits[1] : 0, bitrate: kbs ? +kbs[1] * 1000 : 0 });
     } else if (type === 'Subtitle') info.subtitles++;
   }
+  info.audio.sort((a, b) => a.index - b.index);
   return info;
 }
 
@@ -195,6 +199,7 @@ function parseDetail(text) {
     if ((m = /^\s+Duration: ([\d:.]+|N\/A)(?:, start: (-?[\d.]+))?(?:, bitrate: (\d+) kb\/s)?/.exec(line))) { d.format.duration = m[1]; d.format.start = m[2] || ''; d.format.bitrate = m[3] ? +m[3] * 1000 : 0; cur = d.format; inMeta = inSide = false; continue; }
     if ((m = /^\s+Chapter #0:(\d+): start ([\d.]+), end ([\d.]+)/.exec(line))) { cur = { index: +m[1], start: +m[2], end: +m[3], tags: {} }; d.chapters.push(cur); inMeta = inSide = false; continue; }
     if (/^\s+Program /.test(line)) { d.programs++; cur = null; continue; }
+    if (/^\s+Stream group #/.test(line)) { cur = null; inMeta = inSide = false; continue; }
     if ((m = /^\s+Stream #0:(\d+)(?:\[(0x[0-9a-f]+)\])?(?:\((\w+)\))?: (Video|Audio|Subtitle|Data|Attachment|Unknown): (.*)$/.exec(line))) {
       const rest = m[5];
       const flags = (/\(([^()]*(?:default|forced|hearing impaired|visual impaired|attached pic|timed thumbnails|captions|descriptions|metadata|dependent|still image|clean effects|karaoke|original|comment|lyrics|dub)[^()]*)\)\s*$/.exec(rest) || [])[1] || '';
@@ -208,6 +213,8 @@ function parseDetail(text) {
     if (cur && inSide && cur.side && line.trim()) { cur.side.push(line.trim()); continue; }
     if (!/^\s/.test(line)) { inMeta = inSide = false; }
   }
+  // a group's streams are told together: back to the file's own order, each once
+  d.streams = d.streams.filter((x, i, all) => all.findIndex((y) => y.index === x.index) === i).sort((a, b) => a.index - b.index);
   return d;
 }
 
@@ -533,7 +540,7 @@ function qc(file, info, { onProgress = null } = {}) {
         else if ((m = /lavfi\.freezedetect\.freeze_end: ([\d.]+)/.exec(l))) { const f = [...findings].reverse().find((x) => x.kind === 'freeze' && x.end == null); if (f) { f.end = +m[1]; f.text = `${(f.end - f.t).toFixed(2)} s`; } }
         else if ((m = /silence_start: ([\d.]+)/.exec(l))) findings.push({ kind: 'silence', t: +m[1], end: null, text: '' });
         else if ((m = /silence_end: ([\d.]+) \| silence_duration: ([\d.]+)/.exec(l))) { const f = [...findings].reverse().find((x) => x.kind === 'silence' && x.end == null); if (f) { f.end = +m[1]; f.text = `${(+m[2]).toFixed(2)} s`; } }
-        else if (/^\[.*@ 0x[0-9a-f]+\] /.test(l) && /(error|invalid|corrupt|missing|concealing|damaged|non-monotonic|discard)/i.test(l) && !/ebur128|silencedetect|blackdetect|freezedetect/.test(l)) {
+        else if (/^\[.*@ 0x[0-9a-f]+\] /.test(l) && /(error|invalid|corrupt|missing|concealing|damaged|non-monotonic|discard)/i.test(l) && !/ebur128|silencedetect|blackdetect|freezedetect|Discarding stream metadata/.test(l)) {
           const text = l.replace(/^\[.*?\] /, '').trim();
           const last = findings[findings.length - 1];
           if (last && last.kind === 'decode' && last.text === text) last.n = (last.n || 1) + 1; else findings.push({ kind: 'decode', t: null, text });
