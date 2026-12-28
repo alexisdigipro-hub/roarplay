@@ -93,6 +93,7 @@ const EL = {
   'Integrated': 'Integrated', 'Loudness range': 'Εύρος (LRA)', 'True peak': 'True peak', 'Keyframes': 'Keyframes', 'GOP': 'GOP',
   'Nothing found: no black, no frozen picture, no silence, no missing frames, no decode errors.': 'Δεν βρέθηκε τίποτα: ούτε μαύρο, ούτε παγωμένη εικόνα, ούτε σιωπή, ούτε χαμένα καρέ, ούτε σφάλματα αποκωδικοποίησης.',
   'Black': 'Μαύρο', 'Frozen': 'Παγωμένο', 'Silence': 'Σιωπή', 'Decode error': 'Σφάλμα αποκωδικοποίησης', 'Missing frames': 'Χαμένα καρέ',
+  'Adjust': 'Διόρθωση', 'Tools': 'Εργαλεία', 'Go to a timecode (G)': 'Πήγαινε σε timecode (G)', 'Go to a timecode': 'Πήγαινε σε timecode', 'That is outside this file': 'Είναι έξω από αυτό το αρχείο',
   'Rating': 'Βαθμολογία', 'Note': 'Σημείωση', 'Web address': 'Διεύθυνση web', 'Markers': 'Markers', 'N adds one at the frame on screen': 'Το N βάζει έναν στο καρέ που βλέπεις', 'No markers yet.': 'Κανένας marker ακόμα.',
   'Choose a .cube…': 'Διάλεξε ένα .cube…', 'LUT amount': 'Ποσότητα LUT', 'Compare': 'Σύγκριση', 'Second file…': 'Δεύτερο αρχείο…', 'Wipe': 'Wipe', 'Side by side': 'Δίπλα δίπλα', 'The second file cannot be played here': 'Το δεύτερο αρχείο δεν παίζει εδώ',
   'Open files (Cmd/Ctrl+O)': 'Άνοιγμα αρχείων (Cmd/Ctrl+O)', 'More tools': 'Περισσότερα εργαλεία', 'Only the picture while it plays': 'Μόνο η εικόνα όσο παίζει',
@@ -708,7 +709,7 @@ bar.addEventListener('pointerup', () => { scrubbing = false; });
 bar.addEventListener('pointerleave', () => { $('#tip').hidden = true; });
 $('#inMark').addEventListener('click', (e) => { e.stopPropagation(); clearMarks('in'); });
 $('#outMark').addEventListener('click', (e) => { e.stopPropagation(); clearMarks('out'); });
-$('#tc').addEventListener('click', () => { S.clockMode = CLOCK_MODES[(CLOCK_MODES.indexOf(S.clockMode) + 1) % 3]; save(); placeLenses(); });
+$('#len').addEventListener('click', () => { S.clockMode = CLOCK_MODES[(CLOCK_MODES.indexOf(S.clockMode) + 1) % 3]; save(); placeLenses(); });
 
 // a small frame under the mouse on the bar, one a second, kept while the file is open
 const thumbs = new Map();
@@ -876,6 +877,7 @@ function placeMask() {
 }
 // the window takes the picture's shape (Alex, 31 Oct): the picture's ratio, plus what sits around the picture
 function fitWindow(resize) {
+  if (document.body.classList.contains('idle-ui')) { fitLater = true; return; }
   if (!cur || !hasPicture() || !v.videoWidth) { window.api.fit({ ratio: 0 }); return; }
   fitWindowFor(v.videoWidth / v.videoHeight, resize);
 }
@@ -982,18 +984,54 @@ function setVolume(x) {
 }
 function setMuted(m) { S.muted = m; v.muted = m; setBody('muted', m); save(); }
 $('#volume').addEventListener('input', (e) => { setVolume(+e.target.value); if (S.muted) setMuted(false); });
+// the clock is a place to type (0.8): digits fill from the right as in an edit suite (518 = 5 seconds 18), + and - go
+// from here, and what is typed is read as what the clock shows: timecode, time or a frame number
+function readClock(text) {
+  const x = /^\s*([+-]?)\s*([\d:;.,\s]+)$/.exec(text || '');
+  if (!x || !/\d/.test(x[2])) return null;
+  const rel = x[1] ? (x[1] === '-' ? -1 : 1) : 0, body = x[2].trim();
+  if (S.clockMode === 'frames') { const n = +body.replace(/\D/g, ''); return (rel ? shownTime + rel * n / fps() : phase() + n / fps()); }
+  if (S.clockMode === 'time') {
+    const [whole, ms] = body.replace(',', '.').split('.');
+    const n = whole.split(/[:;\s]+/).reduce((a, k) => a * 60 + +k, 0) + (ms ? +`0.${ms}` : 0);
+    return rel ? shownTime + rel * n : n;
+  }
+  const f0 = cur?.info?.braw?.fps0 || fps(), base = cur?.info?.timecode || '00:00:00:00', drop = isDrop(f0, base);
+  let q = /[:;.,]/.test(body) ? body.split(/[:;.,\s]+/).filter(Boolean) : body.replace(/\s/g, '').padStart(8, '0').slice(-8).match(/../g);
+  q = [0, 0, 0, 0, ...q.map(Number)].slice(-4);
+  if (rel) return shownTime + rel * (((q[0] * 60 + q[1]) * 60 + q[2]) * nominal(f0) + q[3]) / fps();
+  return phase() + (tcToFrames(q.map((k) => pad(k)).join(':'), f0, drop) - tcToFrames(base, f0, drop)) / fps();
+}
+function askClock() {
+  if (!cur || cur.plan.mode === 'none') return;
+  v.pause(); const i = $('#tcIn'); i.value = EL_tc.textContent; i.style.width = `${EL_tc.offsetWidth}px`; EL_tc.hidden = true; i.hidden = false; i.focus(); i.select();
+}
+function closeClock(go) {
+  const i = $('#tcIn'); if (i.hidden) return;
+  const at = go ? readClock(i.value) : null; i.hidden = true; EL_tc.hidden = false;
+  if (go && (at == null || at < phase() - 0.5 / fps() || at > duration() + 0.5 / fps())) return toast(esc(t('That is outside this file')));
+  if (go) seek(Math.max(0, at));
+}
+$('#tc').addEventListener('click', askClock);
+$('#tcIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') closeClock(true); if (e.key === 'Escape') closeClock(false); e.stopPropagation(); });
+$('#tcIn').addEventListener('blur', () => closeClock(false));
+
 $('#mute').addEventListener('click', () => setMuted(!S.muted));
 function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else $('#stage').requestFullscreen().catch(() => {}); }
-document.addEventListener('fullscreenchange', () => { setTimeout(() => { applyPicture(); fitWindow(false); }, 100); });
+document.addEventListener('fullscreenchange', () => { dockAdjust(); setTimeout(() => { applyPicture(); fitWindow(false); }, 100); });
 function togglePip() { if (!cur || !hasPicture()) return; if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(() => {}); }
 // the controls fade only while the side is closed: with it open somebody is working with it (scopes, info, notes)
-let idleTimer = 0;
+// while they are away the picture takes their room; the window's own shape is settled again when they come back
+let idleTimer = 0, fitLater = false;
+function wakeUi() { if (!document.body.classList.contains('idle-ui')) return; document.body.classList.remove('idle-ui'); if (fitLater) { fitLater = false; setTimeout(() => fitWindow(true), 350); } }
+v.addEventListener('pause', wakeUi);
+new ResizeObserver(() => { placeMask(); if (S.rot % 180) applyPicture(); }).observe($('#pic'));
 document.addEventListener('mousemove', () => {
-  $('#stage').classList.remove('idle'); document.body.classList.remove('idle'); document.body.classList.remove('idle-ui'); document.body.classList.add('show-bar');
+  $('#stage').classList.remove('idle'); document.body.classList.remove('idle'); wakeUi(); document.body.classList.add('show-bar');
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
     if (document.fullscreenElement && !v.paused) $('#stage').classList.add('idle');
-    if (!v.paused && !Object.values(POPS).some((id) => !$('#' + id).hidden) && $('#settings').hidden && !S.side) document.body.classList.add('idle-ui');
+    if (!v.paused && $('#tcIn').hidden && !Object.values(POPS).some((id) => !$('#' + id).hidden && !$('#' + id).classList.contains('adj')) && $('#settings').hidden && !S.side) { document.body.style.setProperty('--th', `${$('#transport').offsetHeight + 10}px`); document.body.classList.add('idle-ui'); }
     if (document.body.classList.contains('compact')) { document.body.classList.remove('show-bar'); if (!v.paused) document.body.classList.add('idle'); }
   }, S.idleSecs * 1000 + 200);
 });
@@ -1272,7 +1310,7 @@ $('#rotChips').addEventListener('click', (e) => {
 $('#chanChips').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) { S.chan = b.dataset.v; save(); applyAudio(); } });
 $('#keepPitch').addEventListener('input', (e) => { S.keepPitch = e.target.checked; v.preservesPitch = S.keepPitch; save(); });
 $('#resume').addEventListener('input', (e) => { S.resume = e.target.checked; save(); });
-function showSideTab() { for (const [tab, id] of [['queue', 'queueBox'], ['info', 'infoBox'], ['scopes', 'scopesBox'], ['notes', 'notesBox']]) $('#' + id).hidden = S.sideTab !== tab; if (S.sideTab === 'scopes') { drawGop(); drawScopeNow(); } }
+function showSideTab() { for (const [tab, id] of [['queue', 'queueBox'], ['info', 'infoBox'], ['adjust', 'adjustBox'], ['scopes', 'scopesBox'], ['notes', 'notesBox']]) $('#' + id).hidden = S.sideTab !== tab; if (S.sideTab === 'scopes') { drawGop(); drawScopeNow(); } if (S.sideTab === 'adjust') { drawDevices(); placeLenses(); } }
 function showSide() { setBody('no-side', !S.side); setTimeout(() => { drawWave(); placeLenses(); placeMask(); fitWindow(false); }, 0); }
 
 // the popovers: one at a time; a click outside closes
@@ -1287,7 +1325,14 @@ function placePop(p, b) {
   const left = Math.max(14, Math.min(st.width - w - 14, r.left + r.width / 2 - st.left - w / 2));
   p.style.left = `${Math.round(left)}px`; p.style.right = 'auto';
 }
-function closePops() { for (const id of Object.values(POPS)) $('#' + id).hidden = true; for (const b of Object.keys(POPS)) $('#' + b).classList.remove('on'); }
+// Picture and Sound live in the side's Adjust; full screen shows only the stage, so there they are popovers on it
+function dockAdjust() {
+  const full = !!document.fullscreenElement;
+  for (const id of ['popPicture', 'popAudio']) { const p = $('#' + id); p.className = full ? 'pop' : 'box adj'; p.hidden = full; p.removeAttribute('style'); (full ? $('#stage') : $('#adjust')).append(p); }
+  for (const b of ['pictureBtn', 'audioBtn']) $('#' + b).classList.remove('on');
+  placeLenses();
+}
+function closePops() { for (const id of Object.values(POPS)) if (!$('#' + id).classList.contains('adj')) $('#' + id).hidden = true; for (const b of Object.keys(POPS)) $('#' + b).classList.remove('on'); }
 for (const [btn, pop] of Object.entries(POPS)) {
   $('#' + btn).addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1305,7 +1350,7 @@ const KEYS = [
   ['I  O', 'Mark in, mark out'], ['Shift I  O', 'Go to in, go to out'], ['Alt X', 'Clear in and out'], ['/', 'Play from in to out'],
   ['⌘/Ctrl L', 'Loop'], ['⌘/Ctrl ← →', 'Previous file, next file'], ['Page ↑ ↓', 'Previous chapter, next chapter'], ['↑ ↓', 'Volume up, down'], ['M', 'Sound on or off'],
   ['[  ]', 'Slower, faster'], ['\\', 'Normal speed'], ['S', 'Subtitles on or off'], ['F', 'Full screen'], ['B', 'Small bezel'], ['P', 'Picture in picture'], ['⌘/Ctrl Shift M', 'Mini player'],
-  ['⌘/Ctrl Shift S', 'Save the frame as a picture'], ['⌘/Ctrl O', 'Open files'], ['⌘/Ctrl U', 'Open a web address'], ['N', 'Add a marker'], ['1 … 5', 'Rating 1 to 5'],
+  ['⌘/Ctrl Shift S', 'Save the frame as a picture'], ['⌘/Ctrl O', 'Open files'], ['⌘/Ctrl U', 'Open a web address'], ['N', 'Add a marker'], ['G', 'Go to a timecode'], ['1 … 5', 'Rating 1 to 5'],
 ];
 function drawKeys() { $('#keysList').innerHTML = KEYS.map(([k, d]) => `<kbd>${esc(k)}</kbd><span>${esc(t(d))}</span>`).join(''); }
 
@@ -1319,6 +1364,7 @@ document.addEventListener('keydown', (e) => {
   if (!$('#noteAsk').hidden) return;
   if (e.key === 'Escape') { closePops(); if (document.body.classList.contains('compact')) setCompact(false); if (document.body.classList.contains('mini')) setMini(false); return; }
   if (e.target.matches('input, select, textarea')) return;
+  if (!mod && !e.altKey && (e.key === 'g' || e.key === 'G' || e.key === 'γ' || e.key === 'Γ')) { e.preventDefault(); return askClock(); }
   if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); return openPick(); }
   if (mod && e.key.toLowerCase() === 'u') { e.preventDefault(); return urlOpen(true); }
   if (mod && e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); return snapshot(); }

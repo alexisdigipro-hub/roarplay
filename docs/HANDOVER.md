@@ -2,6 +2,17 @@
 
 Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Greek, friendly and concrete, no em dashes.
 
+## 0.8.0 (28 Dec 2026, from the service's proposals; Alex: "fix them all")
+- One row under the picture: clock, keys, then loop, speed, subtitles, turn, (Slow motion, RAW size), save frame, sound,
+  window. The second row of 0.7.0 is gone. Words beside the signs only from 1400px of stage (@container stage).
+- Picture and Sound are the side's **Adjust** tab (#adjust, `.box.adj`); in full screen, which shows only the stage,
+  dockAdjust() puts the same two boxes on it as popovers.
+- Side closed + playing + mouse resting: everything steps away and the picture takes the whole window (body.idle-ui,
+  wakeUi, fitWindow waits). Side open: nothing goes.
+- The clock is a place to type (askClock / readClock, key G): 518 = 5:18, +10, -1:00; the length beside it changes what
+  the clock shows.
+- The wordmark is white, as on the site. Not built: drawing on the frame in Notes (P6).
+
 ## Done (31 Oct to 1 Nov 2026)
 - 0.1.0 to 0.3.2: the player, the pro side (scopes, loudness, QC, LUT, compare, notes), the minimal row, the bezel,
   Settings in pages, Open with RoarPlay as groups, a smooth start. Lab page at themadlions.com/lab/roarplay/.
