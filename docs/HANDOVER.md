@@ -41,6 +41,9 @@ Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Gr
 - **Six tools worked again**: 0.3.2 (31 Oct) lost by mistake the part of main.js that answers QC, Read the packets, Choose
   a .cube, Compare and the CSV / EDL / QC saving; every version since had buttons that did nothing. Put back; test/
   media.test.js now fails when preload.js asks something main.js does not answer.
+- Small ones: a hurt subtitle never becomes a picture on screen (parseVtt keeps only i, b, u); a saved frame's name cannot
+  lead to another folder; faint and tiny words are easier to read (--dim, --muted); every field has a name for a screen
+  reader; "beta" is out of the names of the release and its files (the updater reads the number, not the word).
 - Compare: the second file is no longer asked to seek while it is still seeking (a heavy file stayed black).
 - With the side open nothing fades while it plays. Small windows: the popovers scroll, the settings' choices go under
   their words, the gear stays in sight, Waveform is not cut.

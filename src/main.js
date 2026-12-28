@@ -297,6 +297,7 @@ ipcMain.handle('cover', async (_e, file) => { const b = await media.cover(file);
 // the frame on screen as a picture: beside the file, on the Desktop or in a chosen folder (Settings > Saved frames)
 ipcMain.handle('snapshot', async (_e, { file, at, label, info, format = 'png', where = 'beside', folder = '' }) => {
   const ext = format === 'jpg' ? 'jpg' : 'png';
+  label = String(label).replace(/[\\/:*?"<>|\x00-\x1f]/g, '-'); // only a name, never a way into another folder
   const stem = media.isUrl(file) ? 'RoarPlay' : path.parse(file).name;
   let dir = where === 'folder' && folder ? folder : where === 'desktop' || media.isUrl(file) ? app.getPath('desktop') : path.dirname(file);
   try { fs.accessSync(dir, fs.constants.W_OK); } catch { dir = app.getPath('desktop'); }
