@@ -2,11 +2,11 @@
 
 Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Greek, friendly and concrete, no em dashes.
 
-## 2.0.1 (29 Dec 2026, in main, NOT released)
+## 2.0.1 (released 29 Dec 2026, build-27, with 2.0.0 inside it)
 - One thing against 2.0.0: the first screen, before a file is open, had 20 px of empty edge all round (body.empty caught the list's own .empty rule), so
   it looked framed. Now it fills the window. The empty tools window lost its empty box, and "Find a tool" fits in Greek.
 
-## 2.0.0 (29 Dec 2026, NOT released: Alex sees the pictures first and says yes)
+## 2.0.0 (29 Dec 2026, released inside 2.0.1: GitHub had no free Mac for its own build)
 - The new design, from Alex's two pictures: it opens with the picture alone and no frame; the mouse brings the name and one row (sound, clock, frame
   back, play, frame on, length, Tools, full screen); Tools (or B) opens the dark blurred glass with the groups at the left, the picture, the open panel at
   the right. How it is built is in CLAUDE.md, 2.0.0.
@@ -15,8 +15,9 @@ Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Gr
 - Checked in Electron on Linux: every tool, both looks, windows from 300 to 1360 wide, camera RAW's buttons, full screen, mini player, moving the window
   with a real pointer, 60 refreshes a second and no dropped frame with the scopes on. **Not seen on a real Mac or Windows**: the three lights of the Mac
   that hide with the controls, moving the window by the picture, Windows' transparent buttons.
-- After his yes: merge, run desktop.yml, then new pictures and words on themadlions.com/lab/roarplay/ and roarstars.com (img/p/u-play.webp,
-  img/how/play-1, 2, 4, img/og/roarplay.jpg).
+- Live with 2.0.1: the three downloads equal to the release's SHA-256, both Mac builds accepted by Apple, themadlions.com/lab/roarplay/ and
+  roarstars.com/products/roarplay/ with new pictures and words. Every later version needs a new yes from Alex.
+- To hear from Alex: how it feels on his Mac (the hiding lights, moving the window by the picture) with one Blackmagic, one RED and one ProRes clip.
 
 ## 1.0.0 (released 29 Dec 2026, build-25, with 0.9.0 inside it)
 - The new arrangement: one light row, six groups in a rail with one panel each, Find a tool (Cmd/Ctrl+K), Settings in six pages. No tool
