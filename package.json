@@ -1,6 +1,6 @@
 {
   "name": "roarplay",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "RoarPlay: plays every video and every sound file, on your own computer. The Mad Lions Lab.",
   "main": "src/main.js",
   "scripts": {
