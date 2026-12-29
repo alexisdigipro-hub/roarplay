@@ -2,6 +2,10 @@
 
 Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Greek, friendly and concrete, no em dashes.
 
+## 2.0.1 (29 Dec 2026, in main, NOT released)
+- One thing against 2.0.0: the first screen, before a file is open, had 20 px of empty edge all round (body.empty caught the list's own .empty rule), so
+  it looked framed. Now it fills the window. The empty tools window lost its empty box, and "Find a tool" fits in Greek.
+
 ## 2.0.0 (29 Dec 2026, NOT released: Alex sees the pictures first and says yes)
 - The new design, from Alex's two pictures: it opens with the picture alone and no frame; the mouse brings the name and one row (sound, clock, frame
   back, play, frame on, length, Tools, full screen); Tools (or B) opens the dark blurred glass with the groups at the left, the picture, the open panel at
