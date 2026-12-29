@@ -622,4 +622,4 @@ body.no-side .ib .chev { transform: scaleX(-1); }
 /* a narrow side with long (Greek) words: nothing runs past it */
 .side > *, .facts { overflow-x: hidden; }
 .chip.how { max-width: 100%; white-space: normal; height: auto; }
-.side-foot { flex-wrap: wrap; }
+#infoBox .side-foot { flex-wrap: wrap; }
