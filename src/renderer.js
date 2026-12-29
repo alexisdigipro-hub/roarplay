@@ -5,7 +5,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 
 // ---------- Settings, kept on this computer ----------
 const DEFAULTS = {
-  lang: 'en', look: 'graphite', autoUpdate: true, atEnd: 'next', clockMode: 'tc', volume: 1, muted: false, side: false, sideTab: 'queue', loop: false, mini: false,
+  lang: 'en', look: 'graphite', autoUpdate: true, atEnd: 'next', clockMode: 'tc', volume: 1, muted: false, side: false, sideTab: 'queue', checkTab: 'info', loop: false, mini: false,
   speed: 1, keepPitch: true, subSize: 'm', subDelay: 0, subOn: true,
   fitMode: 'contain', aspect: 0, zoom: 1, rot: 0, flipH: false, flipV: false, brightness: 1, contrast: 1, saturation: 1, followPic: true, onTop: false,
   playQuality: 1080, rawRes: 'auto', brawLook: '709', brawDecode: 'gpu', seqFps: 24, resume: true, snapFormat: 'png', snapWhere: 'beside', snapDir: '',
@@ -30,16 +30,14 @@ const fetchStore = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) 
 // ---------- Words: English is the key, Greek the choice (as in the other Roar apps) ----------
 const EL = {
   'Save frame': 'Καρέ', 'Previous file': 'Προηγούμενο αρχείο', 'Next file': 'Επόμενο αρχείο', 'Mini player': 'Μίνι player', 'Drop a file here to play': 'Ρίξε ένα αρχείο εδώ',
-  'Mini player: one small line at the edge of the screen (Cmd/Ctrl+Shift+M)': 'Μίνι player: μια μικρή γραμμή στην άκρη της οθόνης (Cmd/Ctrl+Shift+M)',
   'Back to the full window (Cmd/Ctrl+Shift+M)': 'Πίσω στο κανονικό παράθυρο (Cmd/Ctrl+Shift+M)',
   'Slow motion': 'Slow motion', 'Slow motion: the picture plays faster, the sound as it is, so they meet': 'Slow motion: η εικόνα παίζει πιο γρήγορα, ο ήχος όπως είναι, για να συμπέσουν',
   'The picture at its own speed': 'Η εικόνα στη δική της ταχύτητα', 'The picture ×{k}, the sound as recorded': 'Η εικόνα ×{k}, ο ήχος όπως γράφτηκε',
   'Shot in slow motion: the picture is {r}× longer than its sound. Slow motion makes them meet.': 'Γυρισμένο slow motion: η εικόνα είναι {r}× μεγαλύτερη από τον ήχο. Το Slow motion τα κάνει να συμπέσουν.',
   'Look': 'Εμφάνιση', 'The look of the app': 'Το στυλ της εφαρμογής',
   'The app': 'Η εφαρμογή', 'The window': 'Το παράθυρο', 'While it plays': 'Όσο παίζει', 'The small bezel': 'Το μικρό bezel', 'Camera RAW': 'Camera RAW',
-  'RoarPlay opens as you left it: the window, the side and its tab, the sound, the speed.': 'Το RoarPlay ανοίγει όπως το άφησες: το παράθυρο, η πλευρά και η καρτέλα της, ο ήχος, η ταχύτητα.',
-  'Turn the picture 90°': 'Γύρνα την εικόνα 90°', 'Camera RAW: Auto, Full, Half or Low resolution while it plays': 'Camera RAW: αυτόματη, πλήρης, μισή ή χαμηλή ανάλυση ενώ παίζει', 'Auto': 'Auto', 'Blackmagic RAW is decoded by': 'Το Blackmagic RAW αποκωδικοποιείται από', 'The graphics chip (Metal), as DaVinci Resolve does, or the processor. If a clip stutters, try the other.': 'Την κάρτα γραφικών (Metal), όπως το DaVinci Resolve, ή τον επεξεργαστή. Αν ένα κλιπ κολλάει, δοκίμασε το άλλο.', 'Graphics': 'Κάρτα γραφικών', 'Processor': 'Επεξεργαστής', 'Full': 'Full', 'Half': 'Half', 'Low': 'Low',
-  'Restart to update': 'Επανεκκίνηση για ενημέρωση', 'Open': 'Άνοιγμα', 'Queue and info': 'Λίστα και πληροφορίες', 'Settings': 'Ρυθμίσεις', 'Open or close the side': 'Άνοιγμα ή κλείσιμο του πλαϊνού',
+  'Turn the picture 90°': 'Γύρνα την εικόνα 90°', 'Camera RAW: Auto, Full, Half or Low resolution while it plays': 'Camera RAW: αυτόματη, πλήρης, μισή ή χαμηλή ανάλυση ενώ παίζει', 'Auto': 'Auto', 'Blackmagic RAW is decoded by': 'Το Blackmagic RAW αποκωδικοποιείται από', 'Graphics': 'Κάρτα γραφικών', 'Processor': 'Επεξεργαστής', 'Full': 'Full', 'Half': 'Half', 'Low': 'Low',
+  'Restart to update': 'Επανεκκίνηση για ενημέρωση', 'Open': 'Άνοιγμα', 'Settings': 'Ρυθμίσεις',
   'Open a web address (Cmd/Ctrl+U)': 'Άνοιγμα διεύθυνσης web (Cmd/Ctrl+U)', 'Open a web address': 'Άνοιγμα διεύθυνσης web',
   'A direct link to a video or sound file (http or https). Pages like YouTube are not links to files: RoarGrab saves those.': 'Ένας άμεσος σύνδεσμος σε αρχείο βίντεο ή ήχου (http ή https). Σελίδες όπως το YouTube δεν είναι σύνδεσμοι αρχείων: αυτές τις κατεβάζει το RoarGrab.',
   'Plays <b>everything</b>.': 'Παίζει <b>τα πάντα</b>.',
@@ -49,28 +47,27 @@ const EL = {
   'In: click to clear': 'In: κλικ για να καθαρίσει', 'Out: click to clear': 'Out: κλικ για να καθαρίσει',
   'One frame back (Left arrow)': 'Ένα καρέ πίσω (αριστερό βέλος)', 'One frame forward (Right arrow)': 'Ένα καρέ μπροστά (δεξί βέλος)',
   'Back, faster each press (J)': 'Πίσω, πιο γρήγορα σε κάθε πάτημα (J)', 'Forward, faster each press (L)': 'Μπροστά, πιο γρήγορα σε κάθε πάτημα (L)',
-  'Play or pause (Space)': 'Παίξε ή σταμάτα (Space)', 'Loop (Cmd/Ctrl+L)': 'Επανάληψη (Cmd/Ctrl+L)', 'Save this frame as a picture (Cmd/Ctrl+Shift+S)': 'Αποθήκευση του καρέ σε εικόνα (Cmd/Ctrl+Shift+S)',
-  'Sound on or off (M)': 'Ήχος ναι ή όχι (M)', 'Volume': 'Ένταση', 'Full screen (F)': 'Πλήρης οθόνη (F)', 'Speed': 'Ταχύτητα', 'Subtitles (S)': 'Υπότιτλοι (S)', 'Subtitles': 'Υπότιτλοι',
-  'Picture: frame, aspect, look': 'Εικόνα: κάδρο, αναλογία, εμφάνιση', 'Picture': 'Εικόνα', 'Sound: tracks, equalizer, output': 'Ήχος: κανάλια, equalizer, έξοδος', 'Sound': 'Ήχος',
-  'Picture in picture (P)': 'Εικόνα μέσα σε εικόνα (P)', 'Small bezel: only the picture (B)': 'Μικρό bezel: μόνο η εικόνα (B)', 'Back to the full window (B)': 'Πίσω στο κανονικό παράθυρο (B)', 'Always on top': 'Πάντα μπροστά',
+  'Play or pause (Space)': 'Παίξε ή σταμάτα (Space)', 'Save this frame as a picture (Cmd/Ctrl+Shift+S)': 'Αποθήκευση του καρέ σε εικόνα (Cmd/Ctrl+Shift+S)',
+  'Sound on or off (M)': 'Ήχος ναι ή όχι (M)', 'Volume': 'Ένταση', 'Full screen (F)': 'Πλήρης οθόνη (F)', 'Speed': 'Ταχύτητα', 'Subtitles': 'Υπότιτλοι',
+ 'Picture': 'Εικόνα', 'Sound': 'Ήχος',
+ 'Back to the full window (B)': 'Πίσω στο κανονικό παράθυρο (B)', 'Always on top': 'Πάντα μπροστά',
   'Keep the voices\' pitch': 'Οι φωνές κρατούν τον τόνο τους', 'Subtitle file…': 'Αρχείο υποτίτλων…', 'Size': 'Μέγεθος', 'Small': 'Μικρό', 'Normal': 'Κανονικό', 'Large': 'Μεγάλο', 'Delay': 'Καθυστέρηση',
   'Off': 'Όχι', 'None in the file or beside it.': 'Κανένας στο αρχείο ή δίπλα του.', 'in the file': 'στο αρχείο', 'bitmap, cannot be shown': 'εικόνα, δεν δείχνεται', 'Could not read the subtitles': 'Δεν διαβάστηκαν οι υπότιτλοι',
   'Frame': 'Κάδρο', 'Fit': 'Ολόκληρο', 'Fill': 'Γέμισμα', 'Aspect': 'Αναλογία', 'Zoom': 'Ζουμ', 'Turn': 'Στροφή', 'Mirror': 'Καθρέφτης', 'Upside down': 'Ανάποδα',
   'Brightness': 'Φωτεινότητα', 'Contrast': 'Αντίθεση', 'Saturation': 'Κορεσμός', 'Reset the picture': 'Επαναφορά εικόνας', 'Window takes the picture\'s shape': 'Το παράθυρο παίρνει το σχήμα της εικόνας',
-  'On opening, and when you resize it.': 'Στο άνοιγμα, και όταν το μεγαλώνεις ή το μικραίνεις.', 'Stays over the other windows.': 'Μένει πάνω από τα άλλα παράθυρα.',
+ 'Stays over the other windows.': 'Μένει πάνω από τα άλλα παράθυρα.',
   'Hear': 'Ακούς', 'Stereo': 'Στέρεο', 'Left': 'Αριστερό', 'Right': 'Δεξί', 'Mono': 'Μονό', 'Swapped': 'Ανάποδα', 'Output': 'Έξοδος', 'Equalizer': 'Equalizer', 'Flat': 'Επίπεδο', 'Voice': 'Φωνή', 'Bass': 'Μπάσα', 'Bright': 'Φωτεινό',
   'System default': 'Του συστήματος', 'Sound track {n}': 'Κανάλι ήχου {n}',
   'Queue': 'Λίστα', 'Info': 'Πληροφορίες', 'Drop files or folders to line them up.': 'Ρίξε αρχεία ή φακέλους για να μπουν στη σειρά.', 'Add': 'Προσθήκη', 'Clear': 'Καθαρισμός', 'Shuffle': 'Τυχαία σειρά', 'Save the list as M3U': 'Αποθήκευση της λίστας σε M3U',
   'Copy all': 'Αντιγραφή όλων', 'Show in the folder': 'Εμφάνιση στον φάκελο', 'Copied': 'Αντιγράφηκε',
-  'Language': 'Γλώσσα', 'The words of the app': 'Οι λέξεις της εφαρμογής', 'Playing': 'Αναπαραγωγή', 'When a file ends': 'Όταν τελειώνει ένα αρχείο',
+  'Language': 'Γλώσσα', 'The words of the app': 'Οι λέξεις της εφαρμογής', 'Playing': 'Παίξιμο', 'When a file ends': 'Όταν τελειώνει ένα αρχείο',
   'Stop': 'Σταματά', 'Next': 'Επόμενο', 'Repeat': 'Ξανά', 'The clock shows': 'Το ρολόι δείχνει', 'Timecode': 'Timecode', 'Time': 'Χρόνο', 'Frames': 'Καρέ',
-  'Picture made on the fly': 'Εικόνα που φτιάχνεται επιτόπου', 'ProRes, DNxHR, MXF and the rest are made H.264 while they play. 1080p is smooth on every computer; Full keeps the size and asks much more of it.': 'ProRes, DNxHR, MXF και τα υπόλοιπα γίνονται H.264 την ώρα που παίζουν. Το 1080p είναι ομαλό σε κάθε υπολογιστή· το Full κρατά το μέγεθος και του ζητά πολύ περισσότερα.',
-  'Full': 'Πλήρες', 'Blackmagic RAW colour': 'Χρώμα Blackmagic RAW', 'Rec.709 shows the clip as a finished picture; the camera\'s LUT is the one it recorded into the clip; As shot keeps the camera\'s setting (Film is flat, for grading).': 'Το Rec.709 δείχνει το κλιπ σαν τελειωμένη εικόνα· το LUT της κάμερας είναι αυτό που έγραψε μέσα στο κλιπ· το Όπως τραβήχτηκε κρατά τη ρύθμιση της κάμερας (το Film είναι επίπεδο, για grading).', 'Camera LUT': 'LUT κάμερας', 'As shot': 'Όπως τραβήχτηκε', 'Image sequences play at': 'Τα image sequences παίζουν σε', 'Go on where you left off': 'Συνέχισε από εκεί που έμεινες', 'A file you had stopped in the middle opens there again.': 'Ένα αρχείο που σταμάτησες στη μέση ανοίγει πάλι εκεί.',
-  'Window': 'Παράθυρο', 'Saved frames': 'Αποθηκευμένα καρέ', 'Format': 'Μορφή', 'Saved to': 'Αποθήκευση σε', 'Beside the file': 'Δίπλα στο αρχείο', 'Desktop': 'Επιφάνεια εργασίας', 'A folder…': 'Σε φάκελο…',
-  'Open with RoarPlay': 'Άνοιγμα με το RoarPlay', 'Double-clicking a file opens it in RoarPlay': 'Το διπλό κλικ σε αρχείο το ανοίγει στο RoarPlay', 'Video': 'Βίντεο',
-  'RoarPlay now opens {n} kinds of file.': 'Το RoarPlay ανοίγει τώρα {n} είδη αρχείων.', 'Pick RoarPlay in the window that opened.': 'Διάλεξε το RoarPlay στο παράθυρο που άνοιξε.', 'It could not be set': 'Δεν ορίστηκε',
+  'Picture made on the fly': 'Εικόνα που φτιάχνεται επιτόπου',
+  'Full': 'Πλήρες', 'Blackmagic RAW colour': 'Χρώμα Blackmagic RAW', 'Camera LUT': 'LUT κάμερας', 'As shot': 'Όπως τραβήχτηκε', 'Image sequences play at': 'Τα image sequences παίζουν σε', 'Go on where you left off': 'Συνέχισε από εκεί που έμεινες', 'A file you had stopped in the middle opens there again.': 'Ένα αρχείο που σταμάτησες στη μέση ανοίγει πάλι εκεί.',
+  'Window': 'Παράθυρο', 'Saved frames': 'Αποθηκευμένα καρέ', 'Format': 'Μορφή', 'Saved to': 'Αποθήκευση σε', 'Beside the file': 'Δίπλα στο αρχείο', 'Desktop': 'Desktop', 'A folder…': 'Σε φάκελο…',
+  'Open with RoarPlay': 'Άνοιγμα με το RoarPlay', 'Video': 'Βίντεο',
+ 'Pick RoarPlay in the window that opened.': 'Διάλεξε το RoarPlay στο παράθυρο που άνοιξε.', 'It could not be set': 'Δεν ορίστηκε',
   'Updates': 'Ενημερώσεις', 'Check now': 'Έλεγχος τώρα', 'Update by itself': 'Ενημέρωση μόνο του',
-  'Looks for a new version every two hours, brings it in the background and puts it in when RoarPlay closes.': 'Ψάχνει νέα έκδοση κάθε δύο ώρες, τη φέρνει στο παρασκήνιο και τη βάζει όταν κλείσει το RoarPlay.',
   'Keys': 'Πλήκτρα', 'Close': 'Κλείσιμο', 'Cancel': 'Ακύρωση',
   'Looking for a new version…': 'Ψάχνει νέα έκδοση…', 'Bringing {v}: {p}%': 'Φέρνει την {v}: {p}%', '{v} is ready: restart to put it in.': 'Η {v} είναι έτοιμη: κάνε επανεκκίνηση για να μπει.',
   'Could not look just now ({e}). It tries again by itself.': 'Δεν μπόρεσε να ψάξει τώρα ({e}). Θα ξαναδοκιμάσει μόνο του.', 'Up to date · looked at {time}': 'Ενημερωμένο · έλεγχος στις {time}',
@@ -97,28 +94,25 @@ const EL = {
   'Integrated': 'Integrated', 'Loudness range': 'Εύρος (LRA)', 'True peak': 'True peak', 'Keyframes': 'Keyframes', 'GOP': 'GOP',
   'Nothing found: no black, no frozen picture, no silence, no missing frames, no decode errors.': 'Δεν βρέθηκε τίποτα: ούτε μαύρο, ούτε παγωμένη εικόνα, ούτε σιωπή, ούτε χαμένα καρέ, ούτε σφάλματα αποκωδικοποίησης.',
   'Black': 'Μαύρο', 'Frozen': 'Παγωμένο', 'Silence': 'Σιωπή', 'Decode error': 'Σφάλμα αποκωδικοποίησης', 'Missing frames': 'Χαμένα καρέ',
-  'Adjust': 'Διόρθωση', 'Tools': 'Εργαλεία', 'Go to a timecode (G)': 'Πήγαινε σε timecode (G)', 'Go to a timecode': 'Πήγαινε σε timecode', 'That is outside this file': 'Είναι έξω από αυτό το αρχείο',
+ 'Go to a timecode (G)': 'Πήγαινε σε timecode (G)', 'Go to a timecode': 'Πήγαινε σε timecode', 'That is outside this file': 'Είναι έξω από αυτό το αρχείο',
   'Rating': 'Βαθμολογία', 'Note': 'Σημείωση', 'Web address': 'Διεύθυνση web', 'Markers': 'Markers', 'N adds one at the frame on screen': 'Το N βάζει έναν στο καρέ που βλέπεις', 'No markers yet.': 'Κανένας marker ακόμα.',
   'Choose a .cube…': 'Διάλεξε ένα .cube…', 'LUT amount': 'Ποσότητα LUT', 'Compare': 'Σύγκριση', 'Second file…': 'Δεύτερο αρχείο…', 'Wipe': 'Wipe', 'Side by side': 'Δίπλα δίπλα', 'The second file cannot be played here': 'Το δεύτερο αρχείο δεν παίζει εδώ',
-  'Open files (Cmd/Ctrl+O)': 'Άνοιγμα αρχείων (Cmd/Ctrl+O)', 'More tools': 'Περισσότερα εργαλεία', 'Only the picture while it plays': 'Μόνο η εικόνα όσο παίζει',
-  'The controls fade when the mouse rests, and come back when it moves. With the side open they stay.': 'Τα κουμπιά σβήνουν όταν ηρεμεί το ποντίκι και γυρίζουν όταν κουνηθεί. Με το πλάι ανοιχτό μένουν.',
-  'Tick the kinds you want, then Apply once. The Mac asks you to confirm each kind, so tick only what you need.': 'Τσέκαρε τα είδη που θες και πάτα Apply μία φορά. Το Mac ζητά επιβεβαίωση για κάθε είδος, γι\' αυτό τσέκαρε μόνο όσα χρειάζεσαι.',
-  'all': 'όλα', 'none': 'κανένα', 'Apply': 'Εφαρμογή', 'Check': 'Έλεγχος', 'General': 'Γενικά', 'At start': 'Στην εκκίνηση',
+ 'Only the picture while it plays': 'Μόνο η εικόνα όσο παίζει',
+  'all': 'όλα', 'none': 'κανένα', 'Apply': 'Εφαρμογή', 'Check': 'Έλεγχος', 'General': 'Γενικά',
   'Keep the list between sessions': 'Κράτα τη λίστα από φορά σε φορά', 'The files you had lined up are there again when RoarPlay opens.': 'Τα αρχεία που είχες στη σειρά είναι εκεί όταν ανοίγει το RoarPlay.',
   'Play a file as soon as it opens': 'Παίξε το αρχείο μόλις ανοίξει', 'Off: it opens on its first frame and waits.': 'Κλειστό: ανοίγει στο πρώτο καρέ και περιμένει.',
-  'Shift with the arrows jumps': 'Shift με τα βελάκια πηδά', 'Keep the voices\' pitch at other speeds': 'Οι φωνές κρατούν τον τόνο τους στις άλλες ταχύτητες', 'Made on the fly': 'Επιτόπου',
-  'On opening, and when you resize it. An aspect chosen in Picture reshapes it too.': 'Στο άνοιγμα και όταν το μεγαλώνεις. Μια αναλογία από το Picture του αλλάζει κι αυτή το σχήμα.',
-  'A new file opens': 'Ένα νέο αρχείο ανοίγει', 'Keep the look from file to file': 'Κράτα την εμφάνιση από αρχείο σε αρχείο',
-  'Aspect, zoom, turn, brightness, contrast, saturation and the LUT stay as you set them. Off: every file opens clean.': 'Αναλογία, ζουμ, στροφή, φωτεινότητα, αντίθεση, κορεσμός και LUT μένουν όπως τα έβαλες. Κλειστό: κάθε αρχείο ανοίγει καθαρό.',
+  'Shift with the arrows jumps': 'Shift με τα βελάκια πηδά',
+ 'Keep the look from file to file': 'Κράτα την εμφάνιση από αρχείο σε αρχείο',
   'Volume at start': 'Ένταση στην εκκίνηση', 'As left': 'Όπως έμεινε', 'Keep the equalizer and what you hear from file to file': 'Κράτα equalizer και κανάλια από αρχείο σε αρχείο', 'Off: every file opens stereo and flat.': 'Κλειστό: κάθε αρχείο ανοίγει στέρεο και επίπεδο.',
   'Show subtitles by themselves': 'Δείξε υπότιτλους μόνοι τους', 'The first track in the file, or the first file beside it.': 'Το πρώτο κανάλι στο αρχείο, ή το πρώτο αρχείο δίπλα του.', 'Preferred language': 'Προτιμώμενη γλώσσα',
-  'Two letters, as in Film.el.srt: el, en, fr…': 'Δύο γράμματα, όπως στο Film.el.srt: el, en, fr…', 'They fade after': 'Σβήνουν μετά από', 'The side open at start': 'Το πλάι ανοιχτό στην εκκίνηση',
-  'Queue, Info, Scopes and Notes shown when RoarPlay opens.': 'Λίστα, Πληροφορίες, Scopes και Σημειώσεις φαίνονται όταν ανοίγει το RoarPlay.', 'The small bezel always on top': 'Το μικρό bezel πάντα μπροστά',
+  'Two letters, as in Film.el.srt: el, en, fr…': 'Δύο γράμματα, όπως στο Film.el.srt: el, en, fr…', 'They fade after': 'Σβήνουν μετά από',
+ 'The small bezel always on top': 'Το μικρό bezel πάντα μπροστά',
   'Named with': 'Όνομα με', 'Frame number': 'Αριθμό καρέ', 'Kinds': 'Είδη',
-  'Turn on the groups you want and press Apply once. The Mac asks you to confirm each kind it does not know yet; RoarPlay asks first for the general kinds (two questions), then only for what is still missing.': 'Άνοιξε τις ομάδες που θες και πάτα Apply μία φορά. Το Mac ζητά επιβεβαίωση για κάθε είδος που δεν ξέρει ακόμα· το RoarPlay ζητά πρώτα τα γενικά είδη (δύο ερωτήσεις) και μετά μόνο ό,τι λείπει.',
   'Common video': 'Συνηθισμένο βίντεο', 'Camera and broadcast': 'Κάμερα και τηλεόραση', 'Web and old video': 'Web και παλιό βίντεο', 'Raw picture streams': 'Σκέτες ροές εικόνας', 'Music': 'Μουσική', 'Studio sound': 'Ήχος στούντιο', 'Cinema sound': 'Ήχος κινηματογράφου', 'Other sound': 'Άλλος ήχος',
   'RoarPlay now opens {n} of the {m} kinds you chose.': 'Το RoarPlay ανοίγει τώρα {n} από τα {m} είδη που διάλεξες.',
   'Centre only': 'Μόνο το κέντρο', 'Surrounds only': 'Μόνο τα surround', 'Add a marker': 'Βάλε marker', 'Rating 1 to 5': 'Βαθμολογία 1 ως 5',
+  // 1.0: the six groups, Find a tool, the shorter Settings
+  "1080p is smooth on every computer. Full asks much more of it.": "Το 1080p παίζει ομαλά παντού. Το πλήρες ζορίζει περισσότερο τον υπολογιστή.", "A new version comes in when RoarPlay closes.": "Η νέα έκδοση μπαίνει όταν κλείνει το RoarPlay.", "An aspect chosen in Picture reshapes it too.": "Το αλλάζει και η αναλογία που διαλέγεις στην Εικόνα.", "Choose a LUT": "Διάλεξε LUT", "Clear the list": "Άδειασμα της λίστας", "Compare with a second file": "Σύγκριση με δεύτερο αρχείο", "Copy the facts": "Αντιγραφή των στοιχείων", "Double-click opens in RoarPlay": "Το διπλό κλικ ανοίγει στο RoarPlay", "Files": "Αρχεία", "Find a tool": "Βρες εργαλείο", "Find any tool (Cmd/Ctrl+K)": "Βρες όποιο εργαλείο θέλεις (Cmd/Ctrl+K)", "From file to file": "Από αρχείο σε αρχείο", "GOP and bitrate": "GOP και bitrate", "Hear: left, right, mono, centre": "Τι ακούς: αριστερά, δεξιά, mono, κέντρο", "If a clip stutters, try the other.": "Αν κολλάει ένα κλιπ, δοκίμασε το άλλο.", "Marker": "Marker", "EDL for DaVinci Resolve": "EDL για το DaVinci Resolve", "Clear the notes": "Άδειασμα των σημειώσεων", "In": "In", "Out": "Out", "In and out": "In και out", "List": "Λίστα", "Mark in": "Βάλε in", "Mark out": "Βάλε out", "Meters and loudness": "Μετρητές και ένταση", "Move": "Μετακίνηση", "Next chapter": "Επόμενο κεφάλαιο", "Previous chapter": "Προηγούμενο κεφάλαιο", "Nothing by that name.": "Δεν υπάρχει κάτι με αυτό το όνομα.", "Off: every file opens clean.": "Κλειστό: κάθε αρχείο ανοίγει καθαρό.", "Only the picture": "Μόνο η εικόνα", "Play or pause": "Παίξε ή σταμάτα", "Quality": "Ποιότητα", "Rec.709 is a finished picture. As shot is flat, for grading.": "Το Rec.709 είναι έτοιμη εικόνα. Όπως γυρίστηκε είναι flat, για grading.", "Save the markers as EDL": "Αποθήκευση των markers σε EDL", "Save the notes as CSV": "Αποθήκευση των σημειώσεων σε CSV", "Settings (Cmd/Ctrl+,)": "Ρυθμίσεις (Cmd/Ctrl+,)", "Smaller windows": "Μικρότερα παράθυρα", "Sound and subtitles": "Ήχος και υπότιτλοι", "Sound delay": "Καθυστέρηση ήχου", "Sound track": "Κανάλι ήχου", "The controls fade when the mouse rests. With a panel open they stay.": "Τα κουμπιά σβήνουν όταν ησυχάζει το ποντίκι. Με ανοιχτό πάνελ μένουν.", "Turn 90°": "Στροφή 90°", "Turn on the groups you want and press Apply. The Mac asks you to confirm.": "Άναψε τις ομάδες που θέλεις και πάτα Εφαρμογή. Το Mac ζητάει επιβεβαίωση.", "Turn the picture 90° (R)": "Στροφή της εικόνας 90° (R)", "What do you want to do?": "Τι θέλεις να κάνεις;", "When a file opens": "Όταν ανοίγει ένα αρχείο",
 };
 const t = (en, vars = {}) => {
   let s = (S.lang === 'el' && EL[en]) || en;
@@ -132,7 +126,8 @@ function applyLang() {
   // a field alone in its row takes the row's words as its name, for whoever listens to the screen
   for (const el of $$('.pop-row > input, .pop-row > select, .set-row > input, .set-row > select')) { const w = el.parentElement.querySelector('[data-i18n]'); if (w) el.setAttribute('aria-label', w.textContent.trim()); }
   for (const el of $$('[data-i18n-label]')) { const k = el.dataset.i18nLabel; el.setAttribute('aria-label', t(k)); el.title = t(k); }
-  drawKeys();
+  for (const el of $$('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
+  drawKeys(); showSideTab();
   if (cur) { drawFacts(); drawSubsList(); drawTracks(); }
   drawQueue(); drawDevices(); showSnapDir(); if (typeof drawGroups === 'function') drawGroups();
   placeLenses();
@@ -636,8 +631,6 @@ const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
 function setSpeed(x) {
   S.speed = Math.max(0.25, Math.min(4, +x || 1)); save();
   if (shuttle <= 1) v.playbackRate = S.speed;
-  $('#speedBtn').textContent = `${+S.speed.toFixed(2)}×`;
-  $('#speedBtn').classList.toggle('lit', S.speed !== 1);
   placeLenses();
 }
 function speedStep(n) { const i = SPEEDS.indexOf(S.speed); setSpeed(SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 3 : i) + n))]); }
@@ -671,13 +664,14 @@ function drawRange() {
   $('#clearIO').hidden = !any;
   $('#inMark').hidden = !(d && inPt != null);
   $('#outMark').hidden = !(d && outPt != null);
+  drawDots();
   if (!any) return;
   const a = (inPt ?? 0) / d, b = (outPt ?? d) / d;
   r.style.left = `${a * 100}%`; r.style.width = `${(b - a) * 100}%`;
   $('#inMark').style.left = `${a * 100}%`;
   $('#outMark').style.left = `${b * 100}%`;
 }
-function setLoop(on) { looping = on; $('#loop').classList.toggle('on', on); if (S.loop !== on) { S.loop = on; save(); } }
+function setLoop(on) { looping = on; $('#loop').checked = on; drawDots(); if (S.loop !== on) { S.loop = on; save(); } }
 function playRange() { if (!cur) return; shuttle = 1; showShuttle(); stopReverse(); v.playbackRate = S.speed; seek(inPt ?? 0, { play: true }); }
 
 // ---------- Chapters ----------
@@ -873,7 +867,7 @@ async function chooseSubs(choice) {
   if (!r.ok) { toast(esc(t('Could not read the subtitles')) + `: ${esc(r.error)}`); cur.subTrack = null; drawSubsList(); return; }
   cur.subs = parseVtt(r.vtt);
   S.subOn = true; save();
-  $('#subsBtn').classList.add('lit');
+  drawDots();
 }
 // WebVTT -> cues, with the basic marks (i, b, u) kept and everything else as text
 function parseVtt(text) {
@@ -909,7 +903,7 @@ function drawSubsList() {
   const off = `<button data-sub="off" class="${!cur.subTrack || !S.subOn ? 'on' : ''}">${esc(t('Off'))}</button>`;
   const rows = subChoices.map((c, i) => `<button data-sub="${i}" class="${cur.subTrack === c && S.subOn ? 'on' : ''}" ${c.bitmap ? 'disabled' : ''}>${esc(c.label)}<small>${esc(c.bitmap ? t('bitmap, cannot be shown') : c.where)}</small></button>`).join('');
   box.innerHTML = off + rows + (subChoices.length ? '' : `<div class="none">${esc(t('None in the file or beside it.'))}</div>`);
-  $('#subsBtn').classList.toggle('lit', !!(cur.subTrack && S.subOn));
+  drawDots();
   $('#subDelay').textContent = `${S.subDelay >= 0 ? '+' : ''}${S.subDelay.toFixed(1)} s`;
 }
 $('#subsList').addEventListener('click', (e) => {
@@ -943,7 +937,6 @@ function applyPicture() {
   v.style.transform = as === 'rotate(0deg) scale(1, 1)' ? '' : as;
   v.style.filter = S.brightness !== 1 || S.contrast !== 1 || S.saturation !== 1 ? `brightness(${S.brightness}) contrast(${S.contrast}) saturate(${S.saturation})` : '';
   for (const k of ['brightness', 'contrast', 'saturation']) { const el = $('#' + k); el.value = S[k]; el.style.setProperty('--p', `${((S[k] - el.min) / (el.max - el.min)) * 100}%`); }
-  $('#pictureBtn').classList.toggle('lit', S.fitMode !== 'contain' || +S.aspect !== 0 || S.zoom !== 1 || S.rot !== 0 || S.flipH || S.flipV || !!v.style.filter || !!lutCur);
   placeMask();
   placeLenses();
   if (typeof applyLut === 'function') applyLut();
@@ -986,8 +979,7 @@ function fitWindowFor(picRatio, resize) {
 function resetPicture() { Object.assign(S, { fitMode: 'contain', aspect: 0, zoom: 1, rot: 0, flipH: false, flipV: false, brightness: 1, contrast: 1, saturation: 1 }); save(); applyPicture(); fitWindow(false); }
 $('#pictureReset').addEventListener('click', resetPicture);
 for (const k of ['brightness', 'contrast', 'saturation']) $('#' + k).addEventListener('input', (e) => { S[k] = +e.target.value; save(); applyPicture(); });
-$('#followPic').addEventListener('input', (e) => { S.followPic = e.target.checked; $('#followPic2').checked = S.followPic; save(); fitWindow(true); applyPicture(); });
-$('#followPic2').addEventListener('input', (e) => { S.followPic = e.target.checked; $('#followPic').checked = S.followPic; save(); fitWindow(true); applyPicture(); });
+$('#followPic2').addEventListener('input', (e) => { S.followPic = e.target.checked; save(); fitWindow(true); applyPicture(); });
 $('#onTop').addEventListener('input', (e) => { S.onTop = e.target.checked; save(); window.api.onTop(S.onTop); $('#bzTop').classList.toggle('on', S.onTop); });
 
 // ---------- Sound: tracks, what you hear, delay, output, equalizer (Web Audio) ----------
@@ -1033,7 +1025,6 @@ function applyAudio() {
     else if (!S.outDevice && audio.ctx.setSinkId) audio.ctx.setSinkId('').catch(() => {});
   }
   $('#audDelay').textContent = `${S.audDelay} ms`;
-  $('#audioBtn').classList.toggle('lit', S.chan !== 'stereo' || S.audDelay !== 0 || S.eq.some((x) => x) || !!S.outDevice);
   $$('#eq input').forEach((el, i) => { el.value = S.eq[i] || 0; });
   placeLenses();
 }
@@ -1047,9 +1038,9 @@ async function drawDevices() {
   let list = [];
   try { list = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audiooutput'); } catch {}
   const html = `<option value="">${esc(t('System default'))}</option>` + list.filter((d) => d.deviceId && d.deviceId !== 'default').map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || d.deviceId.slice(0, 8))}</option>`).join('');
-  for (const el of [sel, $('#outDevice2')]) { el.innerHTML = html; el.value = list.some((d) => d.deviceId === S.outDevice) ? S.outDevice : ''; }
+  sel.innerHTML = html; sel.value = list.some((d) => d.deviceId === S.outDevice) ? S.outDevice : '';
 }
-for (const id of ['outDevice', 'outDevice2']) $('#' + id).addEventListener('change', (e) => { S.outDevice = e.target.value; save(); applyAudio(); drawDevices(); });
+$('#outDevice').addEventListener('change', (e) => { S.outDevice = e.target.value; save(); applyAudio(); drawDevices(); });
 navigator.mediaDevices?.addEventListener?.('devicechange', drawDevices);
 function drawTracks() {
   const box = $('#tracksList');
@@ -1110,8 +1101,8 @@ $('#tcIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') closeCloc
 $('#tcIn').addEventListener('blur', () => closeClock(false));
 
 $('#mute').addEventListener('click', () => setMuted(!S.muted));
-function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else $('#stage').requestFullscreen().catch(() => {}); }
-document.addEventListener('fullscreenchange', () => { dockAdjust(); setTimeout(() => { applyPicture(); fitWindow(false); }, 100); });
+function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+document.addEventListener('fullscreenchange', () => { setBody('full', !!document.fullscreenElement); closePops(); setTimeout(() => { applyPicture(); fitWindow(false); }, 100); });
 function togglePip() { if (!cur || !hasPicture()) return; if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(() => {}); }
 // the controls fade only while the side is closed: with it open somebody is working with it (scopes, info, notes)
 // while they are away the picture takes their room; the window's own shape is settled again when they come back
@@ -1120,11 +1111,11 @@ function wakeUi() { if (!document.body.classList.contains('idle-ui')) return; do
 v.addEventListener('pause', wakeUi);
 new ResizeObserver(() => { placeMask(); if (S.rot % 180) applyPicture(); }).observe($('#pic'));
 document.addEventListener('mousemove', () => {
-  $('#stage').classList.remove('idle'); document.body.classList.remove('idle'); wakeUi(); document.body.classList.add('show-bar');
+  document.body.classList.remove('idle'); wakeUi(); document.body.classList.add('show-bar');
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
-    if (document.fullscreenElement && !v.paused) $('#stage').classList.add('idle');
-    if (!v.paused && $('#tcIn').hidden && !Object.values(POPS).some((id) => !$('#' + id).hidden && !$('#' + id).classList.contains('adj')) && $('#settings').hidden && !S.side) { document.body.style.setProperty('--th', `${$('#transport').offsetHeight + 10}px`); document.body.classList.add('idle-ui'); }
+    if (document.fullscreenElement && !v.paused && !S.side && $('#popView').hidden && $('#findVeil').hidden) document.body.classList.add('idle');
+    if (!v.paused && $('#tcIn').hidden && !document.fullscreenElement && $('#popView').hidden && $('#findVeil').hidden && $('#settings').hidden && !S.side) { document.body.style.setProperty('--th', `${$('#transport').offsetHeight + 10}px`); document.body.classList.add('idle-ui'); }
     if (document.body.classList.contains('compact')) { document.body.classList.remove('show-bar'); if (!v.paused) document.body.classList.add('idle'); }
   }, S.idleSecs * 1000 + 200);
 });
@@ -1216,6 +1207,7 @@ function showSnapDir() { $('#snapDirText').textContent = S.snapWhere === 'folder
 
 // ---------- The facts: everything the file says ----------
 function drawFacts() {
+  drawNow();
   const box = $('#facts');
   if (!cur) { box.innerHTML = `<div class="empty">${esc(t('Nothing open yet.'))}</div>`; return; }
   const i = cur.info, q = cur.item, vi = i.video, d = i.detail || { format: { tags: {} }, streams: [], chapters: [] };
@@ -1286,8 +1278,7 @@ function toast(html) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 5000);
 }
 // the segmented choices: which one is on comes from S (or the side tab)
-const MIRROR = { fitMode2: 'fitMode', subSize2: 'subSize' };
-const SEG_VAL = { sideTab: () => (S.side ? S.sideTab : ''), fitMode: () => S.fitMode, fitMode2: () => S.fitMode, subSize2: () => S.subSize, playQuality: () => String(S.playQuality), brawLook: () => S.brawLook, brawDecode: () => S.brawDecode, seqFps: () => String(S.seqFps), jumpSecs: () => String(S.jumpSecs), idleSecs: () => String(S.idleSecs), scopeKind: () => S.scopeKind, cmpMode: () => S.cmpMode };
+const SEG_VAL = { checkTab: () => S.sideTab, fitMode: () => S.fitMode, playQuality: () => String(S.playQuality), brawLook: () => S.brawLook, brawDecode: () => S.brawDecode, seqFps: () => String(S.seqFps), jumpSecs: () => String(S.jumpSecs), idleSecs: () => String(S.idleSecs), scopeKind: () => S.scopeKind, cmpMode: () => S.cmpMode };
 function placeLenses() {
   drawSetHead();
   const put = [];
@@ -1300,6 +1291,7 @@ function placeLenses() {
     for (const b of seg.querySelectorAll('button')) { b.classList.toggle('on', b.dataset.v === val); if (b.dataset.v === val) on = b; }
     put.push([lens, on]);
   }
+  drawDots();
   // every place is read first and written after, so the page is laid out once and not once for each choice
   const at = put.map(([, on]) => (on ? [on.offsetLeft, on.offsetWidth] : null));
   put.forEach(([lens, on], i) => { if (on && at[i][1]) { lens.style.left = `${at[i][0]}px`; lens.style.width = `${at[i][1]}px`; lens.hidden = false; } else lens.hidden = !on; });
@@ -1313,9 +1305,8 @@ for (const seg of $$('.seg')) {
     const b = e.target.closest('button[data-v]');
     if (!b) return;
     const val = b.dataset.v;
-    if (seg.id === 'sideTab') { if (S.side && S.sideTab === val) return setSide(false); S.sideTab = val; return setSide(true); }
-    else if (seg.id === 'fitMode' || seg.id === 'fitMode2') { S.fitMode = val; applyPicture(); }
-    else if (seg.id === 'subSize2') { S.subSize = val; applySubSize(); }
+    if (seg.id === 'checkTab') { S.checkTab = val; return openTab(val); }
+    else if (seg.id === 'fitMode') { S.fitMode = val; applyPicture(); }
     else if (seg.id === 'jumpSecs' || seg.id === 'idleSecs') { S[seg.id] = +val; }
     else if (seg.id === 'playQuality') { S.playQuality = +val; if (cur?.mode === 'transcode') { const at = pos(), p = !v.paused; startAt(main, at, p); } }
     else if (seg.id === 'brawDecode') { S.brawDecode = val; window.api.brawDecode(val); if (cur?.info?.braw) { const at = pos(), p = !v.paused; startAt(main, at, p); } }
@@ -1344,7 +1335,7 @@ function rawScaleOf(c) {
 function rawMaxH(c) { return c.info?.braw && c.info.video?.height ? Math.max(1, Math.round(c.info.video.height / rawScaleOf(c))) : +S.playQuality; }
 function showRawRes() {
   const b = $('#rawRes'), raw = !!main.cur?.info?.braw;
-  b.hidden = !raw;
+  b.hidden = !raw; setBody('raw', raw);
   if (raw) { const [v, l] = RAW_RES.find((x) => String(x[0]) === String(S.rawRes)) || RAW_RES[0]; b.textContent = t(l); b.classList.toggle('lit', v !== 1); }
 }
 $('#rawRes').addEventListener('click', () => {
@@ -1396,10 +1387,8 @@ $('#picSpeed').addEventListener('click', () => {
   setPicSpeed(list[(i + 1) % list.length]);
 });
 // a quarter turn at a press, beside the Picture button (Alex, 1 Nov: "I miss a button to turn the picture")
-$('#rotBtn').addEventListener('click', () => {
-  S.rot = (S.rot + 90) % 360; save(); applyPicture(); fitWindow(true);
-  for (const b of $('#rotChips').querySelectorAll('button')) if (!/flip/.test(b.dataset.v)) b.classList.toggle('on', +b.dataset.v === S.rot);
-});
+function turnPicture() { S.rot = (S.rot + 90) % 360; save(); applyPicture(); fitWindow(true); }
+$('#rotBtn').addEventListener('click', turnPicture);
 $('#rotChips').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-v]'); if (!b) return;
   if (b.dataset.v === 'flipH') S.flipH = !S.flipH; else if (b.dataset.v === 'flipV') S.flipV = !S.flipV; else S.rot = +b.dataset.v;
@@ -1408,42 +1397,96 @@ $('#rotChips').addEventListener('click', (e) => {
 $('#chanChips').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) { S.chan = b.dataset.v; save(); applyAudio(); } });
 $('#keepPitch').addEventListener('input', (e) => { S.keepPitch = e.target.checked; v.preservesPitch = S.keepPitch; save(); });
 $('#resume').addEventListener('input', (e) => { S.resume = e.target.checked; save(); });
-function showSideTab() { for (const [tab, id] of [['queue', 'queueBox'], ['info', 'infoBox'], ['adjust', 'adjustBox'], ['scopes', 'scopesBox'], ['notes', 'notesBox']]) $('#' + id).hidden = S.sideTab !== tab; if (S.sideTab === 'scopes') { drawGop(); drawScopeNow(); paintLufs(); } if (S.sideTab === 'adjust') { drawDevices(); placeLenses(); } }
-// the side opens and closes with its own button (Alex, 29 Dec: "the right panel does not close?"), or a press on the tab that is on
-function setSide(on) { S.side = on; save(); showSideTab(); showSide(); placeLenses(); setTimeout(() => fitWindow(true), 30); }
-$('#sideBtn').addEventListener('click', () => setSide(!S.side));
-function showSide() { setBody('no-side', !S.side); $('#sideBtn').setAttribute('aria-expanded', S.side); setTimeout(() => { drawWave(); placeLenses(); placeMask(); fitWindow(false); }, 0); }
+// ---------- The six groups (Alex, 29 Dec: "a smart tidy-up of all the tools, grouped, without so many buttons, fresh") ----------
+// every tool lives in one group, and the groups stand by name in the rail: a press opens a group's panel, the same press or the × closes it.
+// Check is two pages, Info and Scopes. A dot on a group says that something in it is not as it comes (a speed, a loop, a LUT...).
+const PANELS = { queue: 'queueBox', play: 'playBox', picture: 'pictureBox', sound: 'soundBox', info: 'infoBox', scopes: 'scopesBox', notes: 'notesBox' };
+if (!PANELS[S.sideTab]) S.sideTab = S.sideTab === 'adjust' ? 'picture' : 'queue';
+const groupOf = (tab) => (tab === 'info' || tab === 'scopes' ? 'check' : tab);
+function showSideTab() {
+  for (const [tab, id] of Object.entries(PANELS)) $('#' + id).hidden = S.sideTab !== tab;
+  const group = groupOf(S.sideTab);
+  $('#checkTab').hidden = group !== 'check';
+  let on = null;
+  for (const b of $$('#sideTab button[data-v]')) { const is = S.side && b.dataset.v === group; b.classList.toggle('on', is); b.setAttribute('aria-expanded', is); if (b.dataset.v === group) { $('#sideTitle').textContent = b.querySelector('span').textContent; if (is) on = b; } }
+  const lens = $('#sideTab .lens');
+  lens.classList.toggle('on', !!on);
+  if (on) { lens.style.transform = `translateY(${on.offsetTop}px)`; lens.style.height = `${on.offsetHeight}px`; }
+  if (S.sideTab === 'scopes') { drawGop(); drawScopeNow(); paintLufs(); }
+  if (S.sideTab === 'sound') drawDevices();
+}
+function setSide(on) { S.side = on; save(); closePops(); showSideTab(); showSide(); placeLenses(); setTimeout(() => fitWindow(true), 30); }
+function openTab(tab) { S.sideTab = tab; if (groupOf(tab) === 'check') S.checkTab = tab; setSide(true); }
+$('#sideBtn').addEventListener('click', () => setSide(false));
+$('#sideTab').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  if (S.side && groupOf(S.sideTab) === b.dataset.v) return setSide(false);
+  openTab(b.dataset.v === 'check' ? S.checkTab : b.dataset.v);
+});
+function showSide() { setBody('no-side', !S.side); setTimeout(() => { drawWave(); placeLenses(); placeMask(); fitWindow(false); }, 0); }
+function drawDots() {
+  const on = {
+    play: [S.speed !== 1 && `${+S.speed.toFixed(2)}×`, S.loop && t('Loop'), (inPt != null || outPt != null) && t('In and out')],
+    picture: [S.fitMode !== 'contain' && t(S.fitMode === 'cover' ? 'Fill' : '1:1'), +S.aspect !== 0 && String(S.aspect), S.zoom !== 1 && `${S.zoom}×`, (S.rot !== 0 || S.flipH || S.flipV) && t('Turn'), (S.brightness !== 1 || S.contrast !== 1 || S.saturation !== 1) && t('Colour'), !!S.lutFile && 'LUT'],
+    sound: [S.chan !== 'stereo' && t('Hear'), S.audDelay !== 0 && t('Delay'), S.eq.some((x) => x) && t('Equalizer'), !!S.outDevice && t('Output')],
+  };
+  for (const [g, list] of Object.entries(on)) {
+    const b = $(`#sideTab button[data-v=${g}]`), what = list.filter(Boolean);
+    b.classList.toggle('lit', what.length > 0);
+    b.title = what.join(' · ');
+  }
+}
+// the file on screen, by name, in the top row; a press opens its facts
+function drawNow() {
+  $('#now').hidden = !cur;
+  if (!cur) return;
+  const vi = cur.info?.video;
+  $('#nowName').textContent = cur.info?.title || cur.item.name;
+  $('#nowFacts').textContent = (vi && hasPicture() ? [`${vi.width}×${vi.height}`, vi.fps ? `${+(+vi.fps).toFixed(3)} fps` : '', vi.codec] : [cur.info?.audio?.[0]?.codec]).filter(Boolean).join(' · ').toLowerCase();
+}
+$('#now').addEventListener('click', () => (S.side && S.sideTab === 'info' ? setSide(false) : openTab('info')));
 
-// the popovers: one at a time; a click outside closes
-const POPS = { speedBtn: 'popSpeed', subsBtn: 'popSubs', pictureBtn: 'popPicture', audioBtn: 'popAudio' };
-// a popover stands just over the button that opened it, inside the stage
-function placePop(p, b) {
-  const st = $('#stage').getBoundingClientRect(), r = b.getBoundingClientRect();
-  p.style.bottom = `${Math.round(st.bottom - r.top + 8)}px`;
-  // never past the top of the window: what does not fit scrolls inside it
-  p.style.maxHeight = `${Math.max(120, Math.round(r.top - 8 - 12))}px`;
-  const w = p.offsetWidth;
-  const left = Math.max(14, Math.min(st.width - w - 14, r.left + r.width / 2 - st.left - w / 2));
-  p.style.left = `${Math.round(left)}px`; p.style.right = 'auto';
+// the one popover left: the smaller windows, over its button
+function closePops() { $('#popView').hidden = true; $('#viewBtn').classList.remove('on'); }
+$('#viewBtn').addEventListener('click', (e) => { e.stopPropagation(); const open = $('#popView').hidden; closePops(); if (open) { $('#popView').hidden = false; $('#viewBtn').classList.add('on'); } });
+document.addEventListener('click', (e) => { if (!e.target.closest('#popView') || e.target.closest('.vw')) closePops(); });
+
+// ---------- Find a tool (Cmd/Ctrl+K): every tool by its name, in English or Greek, with its key ----------
+const pressed = (id) => () => $('#' + id).click();
+const TOOLS = [
+  ['List', 'Open files', '⌘/Ctrl O', () => openPick()], ['List', 'Open a web address', '⌘/Ctrl U', () => urlOpen(true)], ['List', 'Shuffle', '', pressed('shuffle')], ['List', 'Save the list as M3U', '', pressed('saveList')], ['List', 'Clear the list', '', pressed('clearQueue')],
+  ['Playing', 'Play or pause', 'Space', () => togglePlay()], ['Playing', 'Go to a timecode', 'G', () => askClock()], ['Playing', 'Loop', '⌘/Ctrl L', () => setLoop(!looping)], ['Playing', 'Speed', '[  ]', () => openTab('play')],
+  ['Playing', 'Normal speed', '\\', () => setSpeed(1)], ['Playing', 'Mark in', 'I', () => mark('in')], ['Playing', 'Mark out', 'O', () => mark('out')], ['Playing', 'Clear in and out', 'Alt X', () => clearMarks()], ['Playing', 'Play from in to out', '/', () => playRange()],
+  ['Playing', 'Previous file', '⌘/Ctrl ←', () => next(-1)], ['Playing', 'Next file', '⌘/Ctrl →', () => next(1)], ['Playing', 'Previous chapter', 'Page ↑', () => chapterStep(-1)], ['Playing', 'Next chapter', 'Page ↓', () => chapterStep(1)],
+  ['Picture', 'Save frame', '⌘/Ctrl Shift S', () => snapshot()], ['Picture', 'Turn 90°', 'R', () => turnPicture()], ['Picture', 'Aspect', '', () => openTab('picture')], ['Picture', 'Zoom', '', () => openTab('picture')], ['Picture', 'Mirror', '', () => $('#rotChips button[data-v=flipH]').click()],
+  ['Picture', 'Upside down', '', () => $('#rotChips button[data-v=flipV]').click()], ['Picture', 'Brightness', '', () => openTab('picture')], ['Picture', 'Contrast', '', () => openTab('picture')], ['Picture', 'Saturation', '', () => openTab('picture')],
+  ['Picture', 'Choose a LUT', '', pressed('lutPick')], ['Picture', 'Compare with a second file', '', pressed('cmpPick')], ['Picture', 'Reset the picture', '', pressed('pictureReset')], ['Picture', 'Subtitles on or off', 'S', () => toggleSubs()], ['Picture', 'Subtitle file…', '', pressed('subsFile')],
+  ['Sound', 'Sound on or off', 'M', () => setMuted(!S.muted)], ['Sound', 'Sound track', '', () => openTab('sound')], ['Sound', 'Hear: left, right, mono, centre', '', () => openTab('sound')], ['Sound', 'Sound delay', '', () => openTab('sound')], ['Sound', 'Output', '', () => openTab('sound')], ['Sound', 'Equalizer', '', () => openTab('sound')],
+  ['Check', 'Info', '', () => openTab('info')], ['Check', 'Copy the facts', '', pressed('copyInfo')], ['Check', 'Show in the folder', '', pressed('revealFile')], ['Check', 'Scopes', '', () => openTab('scopes')], ['Check', 'Meters and loudness', '', () => openTab('scopes')],
+  ['Check', 'GOP and bitrate', '', () => { openTab('scopes'); $('#scanBtn').click(); }], ['Check', 'QC report', '', () => { openTab('scopes'); $('#qcBtn').click(); }],
+  ['Notes', 'Add a marker', 'N', () => askMarker()], ['Notes', 'Rating', '1 … 5', () => openTab('notes')], ['Notes', 'Save the notes as CSV', '', pressed('notesCsv')], ['Notes', 'Save the markers as EDL', '', pressed('notesEdl')],
+  ['Window', 'Full screen', 'F', () => toggleFull()], ['Window', 'Mini player', '⌘/Ctrl Shift M', () => setMini(true)], ['Window', 'Only the picture', 'B', () => setCompact(true)], ['Window', 'Picture in picture', 'P', () => togglePip()],
+  ['Window', 'Settings', '⌘/Ctrl ,', () => setOpen(true)], ['Window', 'Keys', '', () => { setOpen(true); showPage('keys'); }],
+];
+const plain = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ');
+const keyFor = (k) => k.replace('⌘/Ctrl', platform === 'darwin' ? '⌘' : 'Ctrl');
+let findRows = [], findAt = 0;
+function findOpen(on) { $('#findVeil').hidden = !on; if (!on) return $('#findField').blur(); closePops(); $('#findField').value = ''; drawFind(); $('#findField').focus(); }
+function drawFind() {
+  const words = plain($('#findField').value).split(/\s+/).filter(Boolean);
+  findRows = TOOLS.filter(([g, n]) => { const all = plain(`${g} ${n} ${EL[g] || ''} ${EL[n] || ''}`); return words.every((w) => all.includes(w)); });
+  // a tool whose own name starts with what is typed comes first
+  if (words.length) findRows.sort((a, b) => (plain(t(b[1])).startsWith(words[0]) || plain(b[1]).startsWith(words[0])) - (plain(t(a[1])).startsWith(words[0]) || plain(a[1]).startsWith(words[0])));
+  findAt = 0;
+  let last = '';
+  $('#findList').innerHTML = findRows.map(([g, n, k], i) => { const head = !words.length && g !== last ? `<h4>${esc(t(g))}</h4>` : ''; last = g; return `${head}<button data-n="${i}" class="${i ? '' : 'on'}"><b>${esc(t(n))}</b>${words.length ? `<span>${esc(t(g))}</span>` : ''}${k ? `<kbd>${esc(keyFor(k))}</kbd>` : ''}</button>`; }).join('') || `<p>${esc(t('Nothing by that name.'))}</p>`;
+  $('#findList').scrollTop = 0;
 }
-// Picture and Sound live in the side's Adjust; full screen shows only the stage, so there they are popovers on it
-function dockAdjust() {
-  const full = !!document.fullscreenElement;
-  for (const id of ['popPicture', 'popAudio']) { const p = $('#' + id); p.className = full ? 'pop' : 'box adj'; p.hidden = full; p.removeAttribute('style'); (full ? $('#stage') : $('#adjust')).append(p); }
-  for (const b of ['pictureBtn', 'audioBtn']) $('#' + b).classList.remove('on');
-  placeLenses();
-}
-function closePops() { for (const id of Object.values(POPS)) if (!$('#' + id).classList.contains('adj')) $('#' + id).hidden = true; for (const b of Object.keys(POPS)) $('#' + b).classList.remove('on'); }
-for (const [btn, pop] of Object.entries(POPS)) {
-  $('#' + btn).addEventListener('click', (e) => {
-    e.stopPropagation();
-    const open = $('#' + pop).hidden;
-    closePops();
-    if (open) { $('#' + pop).hidden = false; $('#' + btn).classList.add('on'); placePop($('#' + pop), $('#' + btn)); if (pop === 'popAudio') drawDevices(); placeLenses(); }
-  });
-  $('#' + pop).addEventListener('click', (e) => e.stopPropagation());
-}
-document.addEventListener('click', (e) => { if (!e.target.closest('.pop')) closePops(); });
+function findMove(n) { if (!findRows.length) return; findAt = (findAt + n + findRows.length) % findRows.length; for (const b of $$('#findList button')) { const on = +b.dataset.n === findAt; b.classList.toggle('on', on); if (on) b.scrollIntoView({ block: 'nearest' }); } }
+function findGo(i) { const x = findRows[i]; if (!x) return; findOpen(false); x[3](); }
+$('#findBtn').addEventListener('click', () => findOpen(true));
+$('#findField').addEventListener('input', drawFind);
+$('#findVeil').addEventListener('click', (e) => { const b = e.target.closest('button[data-n]'); if (b) findGo(+b.dataset.n); else if (e.target.id === 'findVeil') findOpen(false); });
 
 const KEYS = [
   ['Space', 'Play, pause'], ['J  K  L', 'Back, forward, faster each press; K stops'], ['K + J / L', 'Hold K with J or L: one frame'],
@@ -1451,7 +1494,7 @@ const KEYS = [
   ['I  O', 'Mark in, mark out'], ['Shift I  O', 'Go to in, go to out'], ['Alt X', 'Clear in and out'], ['/', 'Play from in to out'],
   ['⌘/Ctrl L', 'Loop'], ['⌘/Ctrl ← →', 'Previous file, next file'], ['Page ↑ ↓', 'Previous chapter, next chapter'], ['↑ ↓', 'Volume up, down'], ['M', 'Sound on or off'],
   ['[  ]', 'Slower, faster'], ['\\', 'Normal speed'], ['S', 'Subtitles on or off'], ['F', 'Full screen'], ['B', 'Small bezel'], ['P', 'Picture in picture'], ['⌘/Ctrl Shift M', 'Mini player'],
-  ['⌘/Ctrl Shift S', 'Save the frame as a picture'], ['⌘/Ctrl O', 'Open files'], ['⌘/Ctrl U', 'Open a web address'], ['N', 'Add a marker'], ['G', 'Go to a timecode'], ['1 … 5', 'Rating 1 to 5'],
+  ['⌘/Ctrl Shift S', 'Save the frame as a picture'], ['⌘/Ctrl O', 'Open files'], ['⌘/Ctrl U', 'Open a web address'], ['N', 'Add a marker'], ['G', 'Go to a timecode'], ['R', 'Turn the picture 90°'], ['⌘/Ctrl K', 'Find a tool'], ['1 … 5', 'Rating 1 to 5'],
 ];
 function drawKeys() { $('#keysList').innerHTML = KEYS.map(([k, d]) => `<kbd>${esc(k)}</kbd><span>${esc(t(d))}</span>`).join(''); }
 
@@ -1461,11 +1504,16 @@ document.addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey;
   if (mod && e.key === ',') { e.preventDefault(); return setOpen($('#settings').hidden); }
   if (!$('#settings').hidden) { if (e.key === 'Escape') setOpen(false); return; }
+  if (!$('#findVeil').hidden) {
+    if (e.key === 'Escape') findOpen(false); else if (e.key === 'ArrowDown') { e.preventDefault(); findMove(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); findMove(-1); } else if (e.key === 'Enter') { e.preventDefault(); findGo(findAt); }
+    return;
+  }
   if (!$('#urlVeil').hidden) { if (e.key === 'Escape') urlOpen(false); if (e.key === 'Enter') urlGo(); return; }
   if (!$('#noteAsk').hidden) return;
   if (e.key === 'Escape') { closePops(); if (document.body.classList.contains('compact')) setCompact(false); if (document.body.classList.contains('mini')) setMini(false); return; }
   if (e.target.matches('input, select, textarea')) return;
   if (!mod && !e.altKey && (e.key === 'g' || e.key === 'G' || e.key === 'γ' || e.key === 'Γ')) { e.preventDefault(); return askClock(); }
+  if (mod && (e.key.toLowerCase() === 'k' || e.key === 'κ')) { e.preventDefault(); return findOpen(true); }
   if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); return openPick(); }
   if (mod && e.key.toLowerCase() === 'u') { e.preventDefault(); return urlOpen(true); }
   if (mod && e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); return snapshot(); }
@@ -1499,6 +1547,7 @@ document.addEventListener('keydown', (e) => {
   if (k === 'f') return toggleFull();
   if (k === 'b') return setCompact(!document.body.classList.contains('compact'));
   if (k === 'p') return togglePip();
+  if (k === 'r') return turnPicture();
   if (k === 'n') return askMarker();
   if (/^[1-5]$/.test(e.key)) return setRating(+e.key);
 });
@@ -1506,7 +1555,6 @@ document.addEventListener('keyup', (e) => { if (e.key.toLowerCase() === 'k') kDo
 
 // ---------- Buttons ----------
 const openPick = async () => add(await window.api.pickFiles(S.lang));
-$('#open').addEventListener('click', openPick);
 $('#browse').addEventListener('click', openPick);
 $('#addMore').addEventListener('click', async () => add(await window.api.pickFiles(S.lang), !cur));
 $('#clearQueue').addEventListener('click', () => { queue = queue.filter((q) => q === cur?.item); drawQueue(); });
@@ -1520,7 +1568,7 @@ $('#stepFwd').addEventListener('click', () => step(1));
 $('#markIn').addEventListener('click', () => mark('in'));
 $('#markOut').addEventListener('click', () => mark('out'));
 $('#clearIO').addEventListener('click', () => clearMarks());
-$('#loop').addEventListener('click', () => setLoop(!looping));
+$('#loop').addEventListener('input', (e) => setLoop(e.target.checked));
 $('#snap').addEventListener('click', snapshot);
 $('#full').addEventListener('click', toggleFull);
 $('#pip').addEventListener('click', togglePip);
@@ -1541,6 +1589,8 @@ $('#queue').addEventListener('click', (e) => {
 // a web address
 function urlOpen(on) { $('#urlVeil').hidden = !on; if (on) { $('#urlField').value = ''; $('#urlField').focus(); } }
 function urlGo() { const u = $('#urlField').value.trim(); if (!/^https?:\/\//i.test(u)) return; urlOpen(false); add([u]); }
+$('#prevFile').addEventListener('click', () => next(-1));
+$('#nextFile').addEventListener('click', () => next(1));
 $('#openUrl').addEventListener('click', () => urlOpen(true));
 $('#urlCancel').addEventListener('click', () => urlOpen(false));
 $('#urlGo').addEventListener('click', urlGo);
@@ -1659,9 +1709,6 @@ function drawSetHead() {
   const on = $('.set-item.on');
   if (!on) return;
   $('#setTitle').textContent = on.querySelector('span').textContent;
-  $('#val-general').textContent = S.lang === 'el' ? 'Ελληνικά' : 'English';
-  $('#val-playing').textContent = t({ tc: 'Timecode', time: 'Time', frames: 'Frames' }[S.clockMode] || '');
-  $('#val-frames').textContent = S.snapFormat.toUpperCase();
   const lens = $('#setList .list-lens');
   if (on.offsetHeight) { lens.style.transform = `translateY(${on.offsetTop}px)`; lens.style.height = `${on.offsetHeight}px`; lens.classList.add('on'); }
 }
@@ -1980,6 +2027,7 @@ $('#marks').addEventListener('click', (e) => {
   const del = e.target.closest('[data-del]'); if (del) { n.marks.splice(+del.dataset.del, 1); saveNotes(); drawNotes(); }
 });
 $('#marks').addEventListener('input', (e) => { const n = noteOf(); const i = e.target.dataset.i; if (n && i != null) { n.marks[+i].text = e.target.value; saveNotes(); } });
+$('#addMark').addEventListener('click', () => askMarker());
 $('#notesClear').addEventListener('click', () => { const n = noteOf(); if (!n) return; n.marks = []; n.rating = 0; saveNotes(); drawNotes(); });
 const csvCell = (x) => `"${String(x ?? '').replace(/"/g, '""')}"`;
 $('#notesCsv').addEventListener('click', async () => {
@@ -2055,7 +2103,6 @@ function applyLut() {
   $('#lutName').textContent = lutCur ? lutCur.name : '';
   $('#lutOff').hidden = !lutCur; $('#lutMixRow').hidden = !lutCur;
   $('#lutMix').value = S.lutMix; $('#lutMix').style.setProperty('--p', `${S.lutMix * 100}%`);
-  $('#pictureBtn').classList.toggle('lit', $('#pictureBtn').classList.contains('lit') || !!lutCur);
   if (on) { glc.style.transform = v.style.transform; glc.style.filter = v.style.filter; glc.style.objectFit = S.fitMode; drawLutFrame(); }
 }
 function drawLutFrame() {
@@ -2122,15 +2169,14 @@ $('#cmp').addEventListener('pointermove', (e) => { if (!wiping) return; const r 
 $('#cmp').addEventListener('pointerup', () => { wiping = false; });
 
 // ---------- Start ----------
-window.api.platform().then((p) => { platform = p; document.body.classList.add(p); });
+window.api.platform().then((p) => { platform = p; document.body.classList.add(p); $('#findKey').textContent = p === 'darwin' ? '⌘K' : 'Ctrl K'; for (const k of $$('.vw kbd')) k.textContent = keyFor(k.textContent); });
 setBody('empty', true);
 $('#screen').classList.add('blank');
 if (S.startVolume === 'full') S.volume = 1;
 setVolume(S.volume);
 setMuted(S.muted);
 v.preservesPitch = S.keepPitch;
-$('#keepPitch').checked = $('#keepPitch2').checked = S.keepPitch;
-$('#keepPitch2').addEventListener('input', (e) => { S.keepPitch = e.target.checked; $('#keepPitch').checked = S.keepPitch; v.preservesPitch = S.keepPitch; save(); });
+$('#keepPitch').checked = S.keepPitch;
 $('#resume').checked = S.resume;
 for (const [id, key] of [['keepQueue', 'keepQueue'], ['autoplayOpen', 'autoplayOpen'], ['keepLook', 'keepLook'], ['keepSound', 'keepSound'], ['subAuto', 'subAuto'], ['bezelTop', 'bezelTop']]) {
   $('#' + id).checked = S[key];
@@ -2138,7 +2184,7 @@ for (const [id, key] of [['keepQueue', 'keepQueue'], ['autoplayOpen', 'autoplayO
 }
 $('#subLang').value = S.subLang; $('#subLang').addEventListener('input', (e) => { S.subLang = e.target.value.trim().toLowerCase(); save(); });
 setLoop(S.loop);
-$('#followPic').checked = $('#followPic2').checked = S.followPic;
+$('#followPic2').checked = S.followPic;
 $('#onTop').checked = S.onTop; if (S.onTop) window.api.onTop(true);
 $('#bzTop').classList.toggle('on', S.onTop);
 setSpeed(S.speed);
