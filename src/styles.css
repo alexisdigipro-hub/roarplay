@@ -615,3 +615,11 @@ body.quiet.playing.idle-ui main, body.quiet.playing.idle-ui .stage { padding: 0;
 body.quiet.playing.idle-ui .stage { border-color: transparent; overflow: hidden; }
 body.quiet.playing.idle-ui .stage, body.quiet.playing.idle-ui .screen { border-radius: 0; }
 @media (prefers-reduced-motion: reduce) { .top, .transport, main, .stage { transition: none; } }
+
+/* the side's own button: its arrow points where the side will go */
+.ib .chev { transition: transform .25s var(--ease); transform-origin: 18px 12px; }
+body.no-side .ib .chev { transform: scaleX(-1); }
+/* a narrow side with long (Greek) words: nothing runs past it */
+.side > *, .facts { overflow-x: hidden; }
+.chip.how { max-width: 100%; white-space: normal; height: auto; }
+.side-foot { flex-wrap: wrap; }

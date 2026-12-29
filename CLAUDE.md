@@ -67,7 +67,7 @@ goes through `t()` or a data-i18n attribute and gets its Greek.
   The mini player: body.mini, #mini, renderer.js setMini, main.js 'mini' and the 'resized' -> want-mini below 480 x 300.
 - 0.8.0 (28 Dec): one row under the picture; Picture and Sound live in the side's Adjust (popovers only in full screen, dockAdjust); side
   closed and playing, the picture takes the whole window; the clock takes a typed timecode (G). This replaces 0.7.0's second row.
-- 0.9.0 (29 Dec): two looks, Settings > General > Look (S.look, html[data-look], applyLook): Graphite and EditPanel (src/theme-panel.css only). Anything new must look right in both.
+- 0.9.0 (29 Dec): two looks, Settings > General > Look (S.look, html[data-look], applyLook): Graphite and EditPanel (src/theme-panel.css only). Anything new must look right in both. The side opens and closes with #sideBtn (setSide), or a press on the tab that is on.
 - Light (Alex, 29 Dec: "make it much lighter, it must not stutter"): the page draws per film frame (watchFrames), never in an endless
   requestAnimationFrame; what moves while playing moves by transform (put / fill); no backdrop blur anywhere; scopes and meters work only when scopesOn();
   the list is patched row by row (drawQueue); loudness is a histogram (lufsAdd); camera readers write straight into ffmpeg, never through main.js;

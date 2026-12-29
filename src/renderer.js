@@ -39,7 +39,7 @@ const EL = {
   'The app': 'Η εφαρμογή', 'The window': 'Το παράθυρο', 'While it plays': 'Όσο παίζει', 'The small bezel': 'Το μικρό bezel', 'Camera RAW': 'Camera RAW',
   'RoarPlay opens as you left it: the window, the side and its tab, the sound, the speed.': 'Το RoarPlay ανοίγει όπως το άφησες: το παράθυρο, η πλευρά και η καρτέλα της, ο ήχος, η ταχύτητα.',
   'Turn the picture 90°': 'Γύρνα την εικόνα 90°', 'Camera RAW: Auto, Full, Half or Low resolution while it plays': 'Camera RAW: αυτόματη, πλήρης, μισή ή χαμηλή ανάλυση ενώ παίζει', 'Auto': 'Auto', 'Blackmagic RAW is decoded by': 'Το Blackmagic RAW αποκωδικοποιείται από', 'The graphics chip (Metal), as DaVinci Resolve does, or the processor. If a clip stutters, try the other.': 'Την κάρτα γραφικών (Metal), όπως το DaVinci Resolve, ή τον επεξεργαστή. Αν ένα κλιπ κολλάει, δοκίμασε το άλλο.', 'Graphics': 'Κάρτα γραφικών', 'Processor': 'Επεξεργαστής', 'Full': 'Full', 'Half': 'Half', 'Low': 'Low',
-  'Restart to update': 'Επανεκκίνηση για ενημέρωση', 'Open': 'Άνοιγμα', 'Queue and info': 'Λίστα και πληροφορίες', 'Settings': 'Ρυθμίσεις',
+  'Restart to update': 'Επανεκκίνηση για ενημέρωση', 'Open': 'Άνοιγμα', 'Queue and info': 'Λίστα και πληροφορίες', 'Settings': 'Ρυθμίσεις', 'Open or close the side': 'Άνοιγμα ή κλείσιμο του πλαϊνού',
   'Open a web address (Cmd/Ctrl+U)': 'Άνοιγμα διεύθυνσης web (Cmd/Ctrl+U)', 'Open a web address': 'Άνοιγμα διεύθυνσης web',
   'A direct link to a video or sound file (http or https). Pages like YouTube are not links to files: RoarGrab saves those.': 'Ένας άμεσος σύνδεσμος σε αρχείο βίντεο ή ήχου (http ή https). Σελίδες όπως το YouTube δεν είναι σύνδεσμοι αρχείων: αυτές τις κατεβάζει το RoarGrab.',
   'Plays <b>everything</b>.': 'Παίζει <b>τα πάντα</b>.',
@@ -1313,7 +1313,7 @@ for (const seg of $$('.seg')) {
     const b = e.target.closest('button[data-v]');
     if (!b) return;
     const val = b.dataset.v;
-    if (seg.id === 'sideTab') { if (S.side && S.sideTab === val) S.side = false; else { S.side = true; S.sideTab = val; } showSideTab(); showSide(); setTimeout(() => fitWindow(true), 30); }
+    if (seg.id === 'sideTab') { if (S.side && S.sideTab === val) return setSide(false); S.sideTab = val; return setSide(true); }
     else if (seg.id === 'fitMode' || seg.id === 'fitMode2') { S.fitMode = val; applyPicture(); }
     else if (seg.id === 'subSize2') { S.subSize = val; applySubSize(); }
     else if (seg.id === 'jumpSecs' || seg.id === 'idleSecs') { S[seg.id] = +val; }
@@ -1409,7 +1409,10 @@ $('#chanChips').addEventListener('click', (e) => { const b = e.target.closest('b
 $('#keepPitch').addEventListener('input', (e) => { S.keepPitch = e.target.checked; v.preservesPitch = S.keepPitch; save(); });
 $('#resume').addEventListener('input', (e) => { S.resume = e.target.checked; save(); });
 function showSideTab() { for (const [tab, id] of [['queue', 'queueBox'], ['info', 'infoBox'], ['adjust', 'adjustBox'], ['scopes', 'scopesBox'], ['notes', 'notesBox']]) $('#' + id).hidden = S.sideTab !== tab; if (S.sideTab === 'scopes') { drawGop(); drawScopeNow(); paintLufs(); } if (S.sideTab === 'adjust') { drawDevices(); placeLenses(); } }
-function showSide() { setBody('no-side', !S.side); setTimeout(() => { drawWave(); placeLenses(); placeMask(); fitWindow(false); }, 0); }
+// the side opens and closes with its own button (Alex, 29 Dec: "the right panel does not close?"), or a press on the tab that is on
+function setSide(on) { S.side = on; save(); showSideTab(); showSide(); placeLenses(); setTimeout(() => fitWindow(true), 30); }
+$('#sideBtn').addEventListener('click', () => setSide(!S.side));
+function showSide() { setBody('no-side', !S.side); $('#sideBtn').setAttribute('aria-expanded', S.side); setTimeout(() => { drawWave(); placeLenses(); placeMask(); fitWindow(false); }, 0); }
 
 // the popovers: one at a time; a click outside closes
 const POPS = { speedBtn: 'popSpeed', subsBtn: 'popSubs', pictureBtn: 'popPicture', audioBtn: 'popAudio' };
