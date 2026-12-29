@@ -10,16 +10,16 @@
 <!-- English is the key of every text; the Greek is in renderer.js (EL). data-i18n: text, data-i18n-html: HTML,
      data-i18n-label: aria-label and title. The queue, the info, the clock and the popovers are drawn by renderer.js. -->
 <body>
-  <header class="top">
-    <div class="wm"><span>ROAR</span><b>PLAY</b></div>
-    <span class="ver" id="ver" hidden></span>
-    <button class="now" id="now" hidden><b id="nowName"></b><span id="nowFacts"></span></button>
-    <button class="btn sm upd" id="update" hidden><span class="dot"></span><span data-i18n>Restart to update</span></button>
-    <button class="find-b" id="findBtn" data-i18n-label="Find any tool (Cmd/Ctrl+K)" aria-label="Find any tool (Cmd/Ctrl+K)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span data-i18n>Find a tool</span><kbd id="findKey">⌘K</kbd></button>
-  </header>
 
+  <canvas class="amb" id="amb" aria-hidden="true"></canvas>
   <main>
+    <nav class="rail" id="sideTab">
+      <div class="wm"><span>ROAR</span><b>PLAY</b></div>
+      <button class="find-b" id="findBtn" data-i18n-label="Find any tool (Cmd/Ctrl+K)" aria-label="Find any tool (Cmd/Ctrl+K)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span data-i18n>Find a tool</span><kbd id="findKey">⌘K</kbd></button>
+      <div class="groups-l"><span class="lens"></span><button data-v="queue"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h10"/></svg><span data-i18n>List</span><i class="dot"></i></button><button data-v="play"><svg viewBox="0 0 24 24"><path d="M5.6 18a8.7 8.7 0 1 1 12.8 0"/><path d="m12 13.5 3.6-4.6"/><circle cx="12" cy="13.5" r=".6"/></svg><span data-i18n>Playing</span><i class="dot"></i></button><button data-v="picture"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M3 15h18" opacity=".5"/></svg><span data-i18n>Picture</span><i class="dot"></i></button><button data-v="sound"><svg viewBox="0 0 24 24"><path d="M5 10v4M9 6v12M13 9v6M17 4v16M21 11v2"/></svg><span data-i18n>Sound</span><i class="dot"></i></button><button data-v="check"><svg viewBox="0 0 24 24"><path d="M3 13h3.5l2.5-7 4 13 3-9 1.5 3H21"/></svg><span data-i18n>Check</span><i class="dot"></i></button><button data-v="notes"><svg viewBox="0 0 24 24"><path d="M6 21V4h11l-2.5 4L17 12H6"/></svg><span data-i18n>Notes</span><i class="dot"></i></button></div><span class="spacer"></span><button id="openSettings" class="gear" data-i18n-label="Settings (Cmd/Ctrl+,)" aria-label="Settings (Cmd/Ctrl+,)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n>Settings</span></button></nav>
     <section class="stage" id="stage">
+      <!-- over the picture when the mouse comes, on top of it when the tools are open -->
+      <header class="top" id="top"><button class="now" id="now" hidden><b id="nowName"></b><span id="nowFacts"></span></button><button class="btn sm upd" id="update" hidden><span class="dot"></span><span data-i18n>Restart to update</span></button></header>
       <div class="screen" id="screen">
         <div class="pic" id="pic">
           <video id="v" preload="auto" playsinline></video>
@@ -33,7 +33,6 @@
         <!-- nothing open yet -->
         <div class="home" id="home">
           <div id="drop" class="drop">
-            <div class="ring" aria-hidden="true"></div>
             <div class="drop-in">
               <div class="dz-i"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></div>
               <h1 data-i18n-html>Plays <b>everything</b>.</h1>
@@ -71,24 +70,27 @@
           <div class="tip" id="tip" hidden><img id="tipImg" alt="" hidden><span id="tipText"></span></div>
         </div>
         <div class="row">
+          <div class="vol">
+              <button class="ib" id="mute" data-i18n-label="Sound on or off (M)" aria-label="Sound on or off (M)"><svg class="i-on" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><svg class="i-off" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+              <input type="range" id="volume" min="0" max="1" step="0.01" data-i18n-label="Volume" aria-label="Volume" />
+            </div>
+          <div class="mid">
           <div class="clock">
             <button class="tc" id="tc" data-i18n-label="Go to a timecode (G)" aria-label="Go to a timecode (G)">00:00:00:00</button>
             <input class="tc tc-in" id="tcIn" type="text" hidden spellcheck="false" autocomplete="off" data-i18n-label="Go to a timecode (G)" aria-label="Go to a timecode (G)" />
-            <button class="len" id="len" data-i18n-label="Timecode, time or frames" aria-label="Timecode, time or frames"></button>
           </div>
           <div class="keys">
             <button class="ib" id="stepBack" data-i18n-label="One frame back (Left arrow)" aria-label="One frame back (Left arrow)"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></button>
             <button class="play" id="play" data-i18n-label="Play or pause (Space)" aria-label="Play or pause (Space)"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
             <button class="ib" id="stepFwd" data-i18n-label="One frame forward (Right arrow)" aria-label="One frame forward (Right arrow)"><svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
           </div>
+          <button class="len" id="len" data-i18n-label="Timecode, time or frames" aria-label="Timecode, time or frames"></button>
+          </div>
           <div class="tools">
             <!-- only on a camera RAW clip -->
             <button class="pillb" id="picSpeed" hidden data-i18n-label="Slow motion: the picture plays faster, the sound as it is, so they meet" aria-label="Slow motion: the picture plays faster, the sound as it is, so they meet"><svg viewBox="0 0 24 24"><path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/></svg><span class="tw" id="picSpeedW">Slow motion</span></button>
             <button class="pillb" id="rawRes" hidden data-i18n-label="Camera RAW: Auto, Full, Half or Low resolution while it plays" aria-label="Camera RAW: Auto, Full, Half or Low resolution while it plays">Auto</button>
-            <div class="vol">
-              <button class="ib" id="mute" data-i18n-label="Sound on or off (M)" aria-label="Sound on or off (M)"><svg class="i-on" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><svg class="i-off" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
-              <input type="range" id="volume" min="0" max="1" step="0.01" data-i18n-label="Volume" aria-label="Volume" />
-            </div>
+            <button class="ib" id="studioBtn" data-i18n-label="Tools (B)" aria-label="Tools (B)" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M8.5 4.5v15M15.5 4.5v15"/></svg></button>
             <button class="ib" id="viewBtn" data-i18n-label="Smaller windows" aria-label="Smaller windows"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="5" rx="1" fill="currentColor" stroke="none"/></svg></button>
             <button class="ib" id="full" data-i18n-label="Full screen (F)" aria-label="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
           </div>
@@ -98,7 +100,6 @@
       <!-- the smaller windows, one press away -->
       <div class="pop" id="popView" hidden>
         <button class="vw" id="miniBtn"><svg viewBox="0 0 24 24"><rect x="3" y="15" width="18" height="5" rx="2.5"/><path d="M8 4h8M12 4v7M9 8l3 3 3-3"/></svg><span data-i18n>Mini player</span><kbd>⌘/Ctrl Shift M</kbd></button>
-        <button class="vw" id="compact"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="7" y="8" width="10" height="8" rx="1" opacity=".55"/></svg><span data-i18n>Only the picture</span><kbd>B</kbd></button>
         <button class="vw" id="pip"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="5" rx="1" fill="currentColor" stroke="none"/></svg><span data-i18n>Picture in picture</span><kbd>P</kbd></button>
       </div>
     </section>
@@ -177,10 +178,9 @@
       </div>
     </aside>
     <!-- the six groups, always in sight with their names; a press opens its panel, another closes it -->
-    <nav class="rail" id="sideTab"><span class="lens"></span><button data-v="queue"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h10"/></svg><span data-i18n>List</span><i class="dot"></i></button><button data-v="play"><svg viewBox="0 0 24 24"><path d="M5.6 18a8.7 8.7 0 1 1 12.8 0"/><path d="m12 13.5 3.6-4.6"/><circle cx="12" cy="13.5" r=".6"/></svg><span data-i18n>Playing</span><i class="dot"></i></button><button data-v="picture"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M3 15h18" opacity=".5"/></svg><span data-i18n>Picture</span><i class="dot"></i></button><button data-v="sound"><svg viewBox="0 0 24 24"><path d="M5 10v4M9 6v12M13 9v6M17 4v16M21 11v2"/></svg><span data-i18n>Sound</span><i class="dot"></i></button><button data-v="check"><svg viewBox="0 0 24 24"><path d="M3 13h3.5l2.5-7 4 13 3-9 1.5 3H21"/></svg><span data-i18n>Check</span><i class="dot"></i></button><button data-v="notes"><svg viewBox="0 0 24 24"><path d="M6 21V4h11l-2.5 4L17 12H6"/></svg><span data-i18n>Notes</span><i class="dot"></i></button><span class="spacer"></span><button id="openSettings" class="gear" data-i18n-label="Settings (Cmd/Ctrl+,)" aria-label="Settings (Cmd/Ctrl+,)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></nav>
   </main>
   <!-- Find a tool: every tool by its name, with its key -->
-  <div class="veil find" id="findVeil" hidden><div class="sheet"><div class="find-in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="text" id="findField" spellcheck="false" autocomplete="off" data-i18n-ph="What do you want to do?" /></div><div class="find-list" id="findList"></div></div></div>
+  <div class="veil find" id="findVeil" hidden><div class="sheet glassy"><div class="find-in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="text" id="findField" spellcheck="false" autocomplete="off" data-i18n-ph="What do you want to do?" /></div><div class="find-list" id="findList"></div></div></div>
   <div class="toast" id="toast" hidden></div>
   <!-- a marker's note: a small line at the bar -->
   <div class="note-ask" id="noteAsk" hidden><input type="text" id="noteField" data-i18n-label="Note" aria-label="Note" spellcheck="true" /><button class="btn sm main" id="noteSave" data-i18n>Add</button><button class="ib" id="noteCancel" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -196,21 +196,12 @@
     <div class="mini-bar" id="miniBar"><i id="miniDone"></i></div>
   </div>
 
-  <!-- the bezel's own small controls: shown when the mouse comes -->
-  <div class="bezel-bar" id="bezelBar" hidden>
-    <button class="ib" id="bzPlay" aria-label="Play"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
-    <span class="bz-tc" id="bzTc"></span>
-    <div class="bz-bar" id="bzBar"><i id="bzDone"></i></div>
-    <button class="ib" id="bzTop" data-i18n-label="Always on top" aria-label="Always on top"><svg viewBox="0 0 24 24"><path d="M12 3v12M6 9l6-6 6 6M5 21h14"/></svg></button>
-    <button class="ib" id="bzBack" data-i18n-label="Back to the full window (B)" aria-label="Back to the full window (B)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-  </div>
-
   <!-- Settings (Alex, 31 Oct: "bigger, more settings, in categories"; 3 Nov: "like RoarMail's: organised, grouped, the
        same buttons, the same design"): RoarMail's sheet. The list of pages on the left in two groups, with a line icon,
        the chosen one lit from inside (the lens slides to it); the page on the right with its big title and the round
        close; every page in titled cards of rows, a row's name with a small line under it, the control on the right. -->
   <div class="veil" id="settings" hidden>
-    <div class="sheet set-sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="sheet set-sheet glassy" role="dialog" aria-modal="true" aria-labelledby="setTitle">
       <nav class="set-side">
         <div class="set-brand wm"><span>ROAR</span><b>PLAY</b></div>
         <div class="set-list" id="setList">
@@ -232,12 +223,11 @@
       <div class="set-page" data-page="general">
         <section class="set-sec"><h4 class="set-sub" data-i18n>The app</h4><div class="set-group">
           <div class="set-row"><span><span data-i18n>The words of the app</span></span><div class="seg" id="lang"><button data-v="en">English</button><button data-v="el">Ελληνικά</button></div></div>
-          <div class="set-row"><span><span data-i18n>The look of the app</span></span><div class="seg" id="look"><button data-v="graphite">Graphite</button><button data-v="panel">EditPanel</button></div></div>
+          <div class="set-row"><span><span data-i18n>The look of the app</span></span><div class="seg" id="look"><button data-v="graphite" data-i18n>Glass</button><button data-v="panel">EditPanel</button></div></div>
         </div></section>
         <section class="set-sec"><h4 class="set-sub" data-i18n>Window</h4><div class="set-group">
           <label class="check"><input type="checkbox" id="followPic2" /><span><span data-i18n>Window takes the picture's shape</span><small data-i18n>An aspect chosen in Picture reshapes it too.</small></span></label>
           <label class="check"><input type="checkbox" id="onTop" /><span><span data-i18n>Always on top</span><small data-i18n>Stays over the other windows.</small></span></label>
-          <label class="check"><input type="checkbox" id="bezelTop" /><span><span data-i18n>The small bezel always on top</span></span></label>
         </div></section>
         <section class="set-sec"><h4 class="set-sub" data-i18n>Updates</h4><div class="set-group">
           <div class="set-row"><span><b id="updName">RoarPlay</b><small id="updStatus"></small></span>
@@ -253,8 +243,7 @@
           <label class="check"><input type="checkbox" id="keepQueue" /><span><span data-i18n>Keep the list between sessions</span><small data-i18n>The files you had lined up are there again when RoarPlay opens.</small></span></label>
         </div></section>
         <section class="set-sec"><h4 class="set-sub" data-i18n>While it plays</h4><div class="set-group">
-          <label class="check"><input type="checkbox" id="quiet" /><span><span data-i18n>Only the picture while it plays</span><small data-i18n>The controls fade when the mouse rests. With a panel open they stay.</small></span></label>
-          <div class="set-row"><span><span data-i18n>They fade after</span></span><div class="seg" id="idleSecs"><button data-v="1">1 s</button><button data-v="2">2 s</button><button data-v="4">4 s</button></div></div>
+          <div class="set-row"><span><span data-i18n>The controls go after</span></span><div class="seg" id="idleSecs"><button data-v="1">1 s</button><button data-v="2">2 s</button><button data-v="4">4 s</button></div></div>
           <div class="set-row"><span><span data-i18n>The clock shows</span></span><div class="seg" id="clockMode"><button data-v="tc" data-i18n>Timecode</button><button data-v="time" data-i18n>Time</button><button data-v="frames" data-i18n>Frames</button></div></div>
           <div class="set-row"><span><span data-i18n>Shift with the arrows jumps</span></span><div class="seg" id="jumpSecs"><button data-v="1">1 s</button><button data-v="5">5 s</button><button data-v="10">10 s</button></div></div>
           <div class="set-row"><span><span data-i18n>When a file ends</span></span><div class="seg" id="atEnd"><button data-v="stop" data-i18n>Stop</button><button data-v="next" data-i18n>Next</button><button data-v="repeat" data-i18n>Repeat</button></div></div>

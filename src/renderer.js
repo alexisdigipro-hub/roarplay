@@ -5,25 +5,24 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 
 // ---------- Settings, kept on this computer ----------
 const DEFAULTS = {
-  lang: 'en', look: 'graphite', autoUpdate: true, atEnd: 'next', clockMode: 'tc', volume: 1, muted: false, side: false, sideTab: 'queue', checkTab: 'info', loop: false, mini: false,
+  lang: 'en', look: 'graphite', autoUpdate: true, atEnd: 'next', clockMode: 'tc', volume: 1, muted: false, panel: true, sideTab: 'queue', checkTab: 'info', loop: false, mini: false,
   speed: 1, keepPitch: true, subSize: 'm', subDelay: 0, subOn: true,
   fitMode: 'contain', aspect: 0, zoom: 1, rot: 0, flipH: false, flipV: false, brightness: 1, contrast: 1, saturation: 1, followPic: true, onTop: false,
   playQuality: 1080, rawRes: 'auto', brawLook: '709', brawDecode: 'gpu', seqFps: 24, resume: true, snapFormat: 'png', snapWhere: 'beside', snapDir: '',
   chan: 'stereo', audDelay: 0, outDevice: '', eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], shuffle: false,
-  scopeKind: 'waveform', keyTicks: false, lutFile: '', lutMix: 1, cmpMode: 'wipe', quiet: true,
-  keepQueue: true, autoplayOpen: true, jumpSecs: 1, keepLook: true, startVolume: 'keep', keepSound: true, subAuto: true, subLang: '', idleSecs: 2, bezelTop: false, snapName: 'tc',
+  scopeKind: 'waveform', keyTicks: false, lutFile: '', lutMix: 1, cmpMode: 'wipe',
+  keepQueue: true, autoplayOpen: true, jumpSecs: 1, keepLook: true, startVolume: 'keep', keepSound: true, subAuto: true, subLang: '', idleSecs: 2, snapName: 'tc',
 };
-// RoarPlay opens the way it was left (Alex, 3 Nov): the side open or closed and its tab, the sound, the speed, the
-// loop, the picture and the sound popovers; a fresh install opens with the side closed.
-// The small bezel closes the side only for as long as it lasts, so what is kept is the side from before it.
-let compactBefore = null;
+// RoarPlay opens with the picture alone (Alex, 29 Dec); the tools, when they open, are as they were left: the group, the sound,
+// the speed, the loop.
 let S = { ...DEFAULTS };
 try { S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings') || '{}') }; } catch {}
-delete S.sideStart;
+for (const k of ['sideStart', 'side', 'quiet', 'bezelTop']) delete S[k];
+let studio = false;
 // the look (Settings > General): graphite is styles.css alone, panel adds theme-panel.css; the canvases take their colour from here
-function applyLook() { document.documentElement.dataset.look = S.look; window.api.look(S.look).catch(() => {}); }
+function applyLook() { document.documentElement.dataset.look = S.look; }
 applyLook();
-const save = () => { try { localStorage.setItem('settings', JSON.stringify(compactBefore ? { ...S, side: compactBefore.side } : S)); } catch {} };
+const save = () => { try { localStorage.setItem('settings', JSON.stringify(S)); } catch {} };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const fetchStore = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 
@@ -35,7 +34,7 @@ const EL = {
   'The picture at its own speed': 'Η εικόνα στη δική της ταχύτητα', 'The picture ×{k}, the sound as recorded': 'Η εικόνα ×{k}, ο ήχος όπως γράφτηκε',
   'Shot in slow motion: the picture is {r}× longer than its sound. Slow motion makes them meet.': 'Γυρισμένο slow motion: η εικόνα είναι {r}× μεγαλύτερη από τον ήχο. Το Slow motion τα κάνει να συμπέσουν.',
   'Look': 'Εμφάνιση', 'The look of the app': 'Το στυλ της εφαρμογής',
-  'The app': 'Η εφαρμογή', 'The window': 'Το παράθυρο', 'While it plays': 'Όσο παίζει', 'The small bezel': 'Το μικρό bezel', 'Camera RAW': 'Camera RAW',
+  'The app': 'Η εφαρμογή', 'The window': 'Το παράθυρο', 'While it plays': 'Όσο παίζει', 'Camera RAW': 'Camera RAW',
   'Turn the picture 90°': 'Γύρνα την εικόνα 90°', 'Camera RAW: Auto, Full, Half or Low resolution while it plays': 'Camera RAW: αυτόματη, πλήρης, μισή ή χαμηλή ανάλυση ενώ παίζει', 'Auto': 'Auto', 'Blackmagic RAW is decoded by': 'Το Blackmagic RAW αποκωδικοποιείται από', 'Graphics': 'Κάρτα γραφικών', 'Processor': 'Επεξεργαστής', 'Full': 'Full', 'Half': 'Half', 'Low': 'Low',
   'Restart to update': 'Επανεκκίνηση για ενημέρωση', 'Open': 'Άνοιγμα', 'Settings': 'Ρυθμίσεις',
   'Open a web address (Cmd/Ctrl+U)': 'Άνοιγμα διεύθυνσης web (Cmd/Ctrl+U)', 'Open a web address': 'Άνοιγμα διεύθυνσης web',
@@ -87,7 +86,7 @@ const EL = {
   'Hold K with J or L: one frame': 'Κράτα το K με J ή L: ένα καρέ', 'One frame back or forward': 'Ένα καρέ πίσω ή μπροστά', 'One second back or forward': 'Ένα δευτερόλεπτο πίσω ή μπροστά',
   'Start, end': 'Αρχή, τέλος', 'Mark in, mark out': 'Σημείο In, σημείο Out', 'Go to in, go to out': 'Πήγαινε στο In, στο Out', 'Clear in and out': 'Καθάρισε In και Out',
   'Play from in to out': 'Παίξε από το In ως το Out', 'Loop': 'Επανάληψη', 'Previous file, next file': 'Προηγούμενο, επόμενο αρχείο', 'Previous chapter, next chapter': 'Προηγούμενο, επόμενο κεφάλαιο', 'Volume up, down': 'Ένταση πάνω, κάτω',
-  'Sound on or off': 'Ήχος ναι ή όχι', 'Full screen': 'Πλήρης οθόνη', 'Small bezel': 'Μικρό bezel', 'Picture in picture': 'Εικόνα μέσα σε εικόνα', 'Subtitles on or off': 'Υπότιτλοι ναι ή όχι', 'Slower, faster': 'Πιο αργά, πιο γρήγορα', 'Normal speed': 'Κανονική ταχύτητα',
+  'Sound on or off': 'Ήχος ναι ή όχι', 'Full screen': 'Πλήρης οθόνη', 'Tools open or closed': 'Άνοιγμα ή κλείσιμο εργαλείων', 'Tools (B)': 'Εργαλεία (B)', 'The controls go after': 'Τα κουμπιά φεύγουν μετά από', 'Glass': 'Γυαλί', 'Picture in picture': 'Εικόνα μέσα σε εικόνα', 'Subtitles on or off': 'Υπότιτλοι ναι ή όχι', 'Slower, faster': 'Πιο αργά, πιο γρήγορα', 'Normal speed': 'Κανονική ταχύτητα',
   'Save the frame as a picture': 'Το καρέ σε εικόνα', 'Open files': 'Άνοιγμα αρχείων', 'Open a web address': 'Άνοιγμα διεύθυνσης web',
   'Scopes': 'Scopes', 'Notes': 'Σημειώσεις', 'Peak': 'Peak', 'Start the integrated loudness again': 'Ξεκίνα πάλι το integrated loudness', 'Waveform': 'Waveform', 'Vector': 'Vector', 'Histogram': 'Ιστόγραμμα',
   'Keyframes on the bar': 'Keyframes στη μπάρα', 'Read the packets': 'Διάβασε τα πακέτα', 'QC report': 'Αναφορά QC', 'Check the file': 'Έλεγξε το αρχείο', 'Save': 'Αποθήκευση',
@@ -106,7 +105,6 @@ const EL = {
   'Volume at start': 'Ένταση στην εκκίνηση', 'As left': 'Όπως έμεινε', 'Keep the equalizer and what you hear from file to file': 'Κράτα equalizer και κανάλια από αρχείο σε αρχείο', 'Off: every file opens stereo and flat.': 'Κλειστό: κάθε αρχείο ανοίγει στέρεο και επίπεδο.',
   'Show subtitles by themselves': 'Δείξε υπότιτλους μόνοι τους', 'The first track in the file, or the first file beside it.': 'Το πρώτο κανάλι στο αρχείο, ή το πρώτο αρχείο δίπλα του.', 'Preferred language': 'Προτιμώμενη γλώσσα',
   'Two letters, as in Film.el.srt: el, en, fr…': 'Δύο γράμματα, όπως στο Film.el.srt: el, en, fr…', 'They fade after': 'Σβήνουν μετά από',
- 'The small bezel always on top': 'Το μικρό bezel πάντα μπροστά',
   'Named with': 'Όνομα με', 'Frame number': 'Αριθμό καρέ', 'Kinds': 'Είδη',
   'Common video': 'Συνηθισμένο βίντεο', 'Camera and broadcast': 'Κάμερα και τηλεόραση', 'Web and old video': 'Web και παλιό βίντεο', 'Raw picture streams': 'Σκέτες ροές εικόνας', 'Music': 'Μουσική', 'Studio sound': 'Ήχος στούντιο', 'Cinema sound': 'Ήχος κινηματογράφου', 'Other sound': 'Άλλος ήχος',
   'RoarPlay now opens {n} of the {m} kinds you chose.': 'Το RoarPlay ανοίγει τώρα {n} από τα {m} είδη που διάλεξες.',
@@ -700,7 +698,7 @@ function clockText(tm) {
   const drop = isDrop(f0, base);
   return framesToTc(tcToFrames(base, f0, drop) + Math.max(0, frameOf(tm)), f0, drop);
 }
-const EL_tc = $('#tc'), EL_done = $('#done'), EL_head = $('#head'), EL_buf = $('#buf'), EL_len = $('#len'), EL_bzTc = $('#bzTc'), EL_bzDone = $('#bzDone'), EL_miniDone = $('#miniDone');
+const EL_tc = $('#tc'), EL_done = $('#done'), EL_head = $('#head'), EL_buf = $('#buf'), EL_len = $('#len'), EL_miniDone = $('#miniDone');
 let lastClock = '';
 // a style is written only when it changes; the bars move by transform alone, so a frame of the film never lays the page out again
 const wrote = new Map();
@@ -712,11 +710,10 @@ function paint(force) {
   const d = duration(), body = document.body.classList;
   const tm = force ?? ((hasPicture() && !document.hidden) || (v.paused && !rev) ? shownTime : pos());
   const text = cur ? clockText(tm) : clockText(0);
-  if (text !== lastClock) { lastClock = text; EL_tc.textContent = text; if (body.contains('compact')) EL_bzTc.textContent = text; }
+  if (text !== lastClock) { lastClock = text; EL_tc.textContent = text; }
   const pct = d ? Math.min(1, tm / d) : 0;
   fill(EL_done, pct);
   put(EL_head, `translateX(${(pct * barW).toFixed(1)}px)`);
-  if (body.contains('compact')) fill(EL_bzDone, pct);
   if (body.contains('mini')) paintMini(tm, d, pct);
   // the loop and the out point
   if (cur && !v.paused && outPt != null && tm >= outPt) {
@@ -734,7 +731,7 @@ function paintBuffered() {
 function lenText() {
   if (!cur) return '';
   const d = duration();
-  return `/ ${S.clockMode === 'tc' ? clockText(d) : S.clockMode === 'frames' ? Math.round(d * fps()) : fmtTime(d)}`;
+  return `${S.clockMode === 'tc' ? clockText(d) : S.clockMode === 'frames' ? Math.round(d * fps()) : fmtTime(d)}`;
 }
 /* The page draws when there is something new (Alex, 29 Dec: "light, playing with ease"): with a film, as each of its frames
    comes on screen; with a sound, 25 times a second; else after a press and a key, and four times a second for the rest.
@@ -923,6 +920,10 @@ function applySubSize() { document.body.classList.toggle('sub-s', S.subSize === 
 
 // ---------- The picture: frame, aspect, zoom, turn, look; the window's shape ----------
 function applyPicture() {
+  // with the tools open the picture stands in its own shape; Fill, 1:1, a zoom or two side by side take the whole room
+  const vr = v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : 16 / 9;
+  document.documentElement.style.setProperty('--ar', (S.rot % 180 ? 1 / vr : vr).toFixed(4));
+  setBody('boxed', !!cur && hasPicture() && S.fitMode === 'contain' && S.zoom === 1 && !document.body.classList.contains('cmp-side'));
   // with an aspect chosen and the window shaped by it, the picture fills that frame (unless 1:1 was asked)
   v.style.objectFit = +S.aspect && windowFollows() && S.fitMode !== 'none' ? 'cover' : S.fitMode;
   // turned a quarter, the picture is fitted again so all of it shows (Alex, 1 Nov: it was cut at the top and bottom)
@@ -944,8 +945,8 @@ function applyPicture() {
 }
 // the aspect mask: dark bands over what falls outside the chosen frame, on the picture as it is shown
 // the window follows the chosen aspect (Alex, 31 Oct: "the aspect ratio changes the window's shape"); the mask is
-// for when it cannot: full screen, the bezel, or the window not following the picture
-const windowFollows = () => S.followPic && !document.fullscreenElement && !document.body.classList.contains('compact') && !document.body.classList.contains('mini');
+// for when it cannot: full screen, the tools open, or the window not following the picture
+const windowFollows = () => S.followPic && !document.fullscreenElement && !studio && !document.body.classList.contains('mini');
 function placeMask() {
   const m = $('#mask');
   const ratio = +S.aspect;
@@ -963,12 +964,11 @@ function placeMask() {
 }
 // the window takes the picture's shape (Alex, 31 Oct): the picture's ratio, plus what sits around the picture
 function fitWindow(resize) {
-  if (document.body.classList.contains('idle-ui')) { fitLater = true; return; }
   if (!cur || !hasPicture() || !v.videoWidth) { window.api.fit({ ratio: 0 }); return; }
   fitWindowFor(v.videoWidth / v.videoHeight, resize);
 }
 function fitWindowFor(picRatio, resize) {
-  if (!S.followPic || document.fullscreenElement || document.body.classList.contains('mini')) { window.api.fit({ ratio: 0 }); return; }
+  if (!S.followPic || studio || document.fullscreenElement || document.body.classList.contains('mini')) { window.api.fit({ ratio: 0 }); return; }
   const box = $('#pic').getBoundingClientRect();
   const extra = { width: window.innerWidth - box.width, height: window.innerHeight - box.height };
   let ratio = picRatio;
@@ -980,7 +980,7 @@ function resetPicture() { Object.assign(S, { fitMode: 'contain', aspect: 0, zoom
 $('#pictureReset').addEventListener('click', resetPicture);
 for (const k of ['brightness', 'contrast', 'saturation']) $('#' + k).addEventListener('input', (e) => { S[k] = +e.target.value; save(); applyPicture(); });
 $('#followPic2').addEventListener('input', (e) => { S.followPic = e.target.checked; save(); fitWindow(true); applyPicture(); });
-$('#onTop').addEventListener('input', (e) => { S.onTop = e.target.checked; save(); window.api.onTop(S.onTop); $('#bzTop').classList.toggle('on', S.onTop); });
+$('#onTop').addEventListener('input', (e) => { S.onTop = e.target.checked; save(); window.api.onTop(S.onTop); });
 
 // ---------- Sound: tracks, what you hear, delay, output, equalizer (Web Audio) ----------
 const EQ_HZ = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
@@ -1061,7 +1061,7 @@ function chooseTrack(track) {
 $('#tracksList').addEventListener('click', (e) => { const b = e.target.closest('button[data-track]'); if (b) chooseTrack(+b.dataset.track); });
 $('#facts').addEventListener('click', (e) => { const b = e.target.closest('button[data-track]'); if (b) chooseTrack(+b.dataset.track); });
 
-// ---------- Volume, full screen, picture in picture, the bezel ----------
+// ---------- Volume, full screen, picture in picture, the two shapes of the window ----------
 function setVolume(x) {
   S.volume = Math.max(0, Math.min(1, x)); v.volume = S.volume; $('#volume').value = S.volume;
   $('#volume').style.setProperty('--p', `${S.volume * 100}%`); save();
@@ -1104,35 +1104,73 @@ $('#mute').addEventListener('click', () => setMuted(!S.muted));
 function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
 document.addEventListener('fullscreenchange', () => { setBody('full', !!document.fullscreenElement); closePops(); setTimeout(() => { applyPicture(); fitWindow(false); }, 100); });
 function togglePip() { if (!cur || !hasPicture()) return; if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(() => {}); }
-// the controls fade only while the side is closed: with it open somebody is working with it (scopes, info, notes)
-// while they are away the picture takes their room; the window's own shape is settled again when they come back
-let idleTimer = 0, fitLater = false;
-function wakeUi() { if (!document.body.classList.contains('idle-ui')) return; document.body.classList.remove('idle-ui'); if (fitLater) { fitLater = false; setTimeout(() => fitWindow(true), 350); } }
-v.addEventListener('pause', wakeUi);
 new ResizeObserver(() => { placeMask(); if (S.rot % 180) applyPicture(); }).observe($('#pic'));
-document.addEventListener('mousemove', () => {
-  document.body.classList.remove('idle'); wakeUi(); document.body.classList.add('show-bar');
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => {
-    if (document.fullscreenElement && !v.paused && !S.side && $('#popView').hidden && $('#findVeil').hidden) document.body.classList.add('idle');
-    if (!v.paused && $('#tcIn').hidden && !document.fullscreenElement && $('#popView').hidden && $('#findVeil').hidden && $('#settings').hidden && !S.side) { document.body.style.setProperty('--th', `${$('#transport').offsetHeight + 10}px`); document.body.classList.add('idle-ui'); }
-    if (document.body.classList.contains('compact')) { document.body.classList.remove('show-bar'); if (!v.paused) document.body.classList.add('idle'); }
-  }, S.idleSecs * 1000 + 200);
-});
-// the small bezel: only the picture inside a thin frame, the controls when the mouse comes (compactBefore is at the top)
-function setCompact(on) {
-  const was = document.body.classList.contains('compact');
-  if (on === was) return;
-  if (on) { compactBefore = { side: S.side, onTop: S.onTop }; S.side = false; if (S.bezelTop && !S.onTop) window.api.onTop(true); }
-  else if (compactBefore) { S.side = compactBefore.side; if (S.bezelTop && !compactBefore.onTop) window.api.onTop(false); compactBefore = null; }
-  setBody('compact', on);
-  document.body.classList.toggle('show-bar', on);
-  $('#bezelBar').hidden = !on;
-  closePops();
-  window.api.compact(on);
-  showSide();
-  setTimeout(() => { applyPicture(); fitWindow(true); EL_bzTc.textContent = lastClock; }, 60);
+/* The two shapes (Alex, 29 Dec: "when it starts I do not want a frame, as in picture 1; with hover the basic buttons, and one of them
+   opens it as in picture 2, blurred, dark, liquid glass"). The picture alone fills the window: the name and the row come over it with
+   the mouse and go when it leaves or rests. The tools: the groups at the left, the picture, the group's panel at the right, on glass
+   that takes its light from the film (paintAmb). */
+let restTimer = 0, chromeOn = null;
+function chrome(on) { if (on !== chromeOn) { chromeOn = on; window.api.chrome(on).catch(() => {}); } }
+const busyUi = () => scrubbing || !$('#tcIn').hidden || !$('#noteAsk').hidden || !$('#findVeil').hidden || !$('#settings').hidden || !$('#urlVeil').hidden;
+function restUi() { if (studio) return; if (busyUi()) { restTimer = setTimeout(restUi, 500); return; } document.body.classList.remove('over'); if (!v.paused) document.body.classList.add('idle'); chrome(false); }
+function peek() {
+  document.body.classList.remove('idle'); document.body.classList.add('over'); chrome(true); clearTimeout(restTimer);
+  // paused, they stay for as long as the mouse is on the window
+  restTimer = setTimeout(() => { if (!v.paused || !overWin) restUi(); }, S.idleSecs * 1000 + 200);
 }
+let overWin = false;
+document.addEventListener('mousemove', () => { overWin = true; peek(); });
+document.documentElement.addEventListener('mouseleave', () => { overWin = false; clearTimeout(restTimer); restTimer = setTimeout(restUi, 250); });
+v.addEventListener('play', () => { if (document.body.classList.contains('over')) peek(); });
+function setStudio(on) {
+  if (on === studio) return;
+  if (on && document.body.classList.contains('mini')) setMini(false);
+  studio = on;
+  setBody('studio', on); $('#studioBtn').classList.toggle('on', on); $('#studioBtn').setAttribute('aria-pressed', on);
+  closePops();
+  window.api.studio(on).then(() => { showSide(); showSideTab(); applyPicture(); if (!on) setTimeout(() => fitWindow(true), 60); });
+  if (on) { document.body.classList.remove('idle'); chrome(true); } else peek();
+  keepAmb();
+}
+$('#studioBtn').addEventListener('click', () => setStudio(!studio));
+// the light behind the glass: a very small copy of the frame, blurred in itself, four times a second; the page stretches it, so
+// nothing is blurred at the film's size. It rests when the film does.
+const ambBuf = document.createElement('canvas'); ambBuf.width = 48; ambBuf.height = 27;
+const ambG = ambBuf.getContext('2d', { alpha: false });
+let ambTimer = 0, ambAt = -1, ambSame = 0;
+const ambOn = () => !document.hidden && (studio || document.body.classList.contains('audio') || !$('#settings').hidden || !$('#findVeil').hidden);
+function paintAmb(all) {
+  const img = $('#art img'), pic = cur && hasPicture() && v.videoWidth, src = pic ? v : cur && img?.complete && img.naturalWidth ? img : null;
+  const at = src ? (pic ? v.currentTime : cur.item.file) : null;
+  if (at === ambAt && !all) { if (++ambSame > 14) return; } else { ambAt = at; ambSame = 0; }
+  ambG.globalAlpha = all ? 1 : 0.3;
+  if (src) {
+    const w = src.videoWidth || src.naturalWidth, h = src.videoHeight || src.naturalHeight, k = Math.max(48 / w, 27 / h);
+    ambG.filter = 'blur(3px) saturate(1.35)';
+    // a little larger than the canvas: the blur must not bring its edge in
+    try { ambG.drawImage(src, 24 - (w * k * 1.3) / 2, 13.5 - (h * k * 1.3) / 2, w * k * 1.3, h * k * 1.3); } catch {}
+    ambG.filter = 'none';
+  } else { const g = ambG.createLinearGradient(0, 0, 48, 27); g.addColorStop(0, '#2c3036'); g.addColorStop(0.55, '#15171a'); g.addColorStop(1, '#2a1213'); ambG.fillStyle = g; ambG.fillRect(0, 0, 48, 27); }
+  for (const c of $$('canvas.amb')) if (c.offsetParent !== null || c.id === 'amb') { if (c.width !== 48) { c.width = 48; c.height = 27; } c.getContext('2d', { alpha: false }).drawImage(ambBuf, 0, 0); }
+}
+function keepAmb() { clearInterval(ambTimer); ambTimer = 0; if (!ambOn()) return; ambSame = 0; paintAmb(true); ambTimer = setInterval(() => (ambOn() ? paintAmb() : keepAmb()), 250); }
+for (const x of $$('.glassy')) { const c = document.createElement('canvas'); c.className = 'amb'; x.prepend(c); }
+document.addEventListener('visibilitychange', keepAmb);
+v.addEventListener('loadeddata', () => { applyPicture(); keepAmb(); }); v.addEventListener('seeked', () => { ambSame = 0; });
+// the picture moves the window (its frame is gone): pressed and dragged, it takes the window along; a plain press plays or pauses
+let hold = null, dragged = false;
+$('#stage').addEventListener('pointerdown', (e) => {
+  dragged = false;
+  if (studio || e.button || document.fullscreenElement || e.target.closest('button, input, .bar, .wipe, .mid, .tools, .vol')) return;
+  hold = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  window.api.drag('start');
+});
+document.addEventListener('pointermove', (e) => {
+  if (!hold) return;
+  if (!dragged) { if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) < 5) return; dragged = true; try { $('#stage').setPointerCapture(hold.id); } catch {} }
+  window.api.drag(true);
+});
+for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { if (hold) window.api.drag(false); hold = null; });
 /* the mini player (Alex, 3 Dec: "a very small player, very minimal, a line, playing somewhere at the edge"): the page
    becomes one strip (the cover or a small copy of the picture, the name, the time, previous, play, next, back) with a
    thin line along its foot to seek; the window (main.js 'mini') goes to the foot of the screen, over the others. The
@@ -1168,7 +1206,7 @@ function drawMiniPic() {
 function setMini(on) {
   const was = document.body.classList.contains('mini');
   if (on === was) return;
-  if (on) { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (document.body.classList.contains('compact')) setCompact(false); if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {}); }
+  if (on) { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {}); }
   closePops();
   setBody('mini', on);
   $('#mini').hidden = !on;
@@ -1187,11 +1225,6 @@ $('#mini').addEventListener('dblclick', (e) => { if (!e.target.closest('button, 
 $('#miniBar').addEventListener('pointerdown', (e) => { if (!cur) return; const r = $('#miniBar').getBoundingClientRect(); seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * duration()); });
 window.api.onWantMini(() => setMini(true));
 if (S.mini) { S.mini = false; setTimeout(() => setMini(true), 300); }
-
-$('#bzPlay').addEventListener('click', togglePlay);
-$('#bzBar').addEventListener('pointerdown', (e) => { if (!cur) return; const r = $('#bzBar').getBoundingClientRect(); seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * duration()); });
-$('#bzBack').addEventListener('click', () => setCompact(false));
-$('#bzTop').addEventListener('click', () => { S.onTop = !S.onTop; save(); $('#onTop').checked = S.onTop; window.api.onTop(S.onTop); $('#bzTop').classList.toggle('on', S.onTop); });
 
 // ---------- The snapshot: the frame on screen, at full size, as a picture ----------
 async function snapshot() {
@@ -1408,22 +1441,22 @@ function showSideTab() {
   const group = groupOf(S.sideTab);
   $('#checkTab').hidden = group !== 'check';
   let on = null;
-  for (const b of $$('#sideTab button[data-v]')) { const is = S.side && b.dataset.v === group; b.classList.toggle('on', is); b.setAttribute('aria-expanded', is); if (b.dataset.v === group) { $('#sideTitle').textContent = b.querySelector('span').textContent; if (is) on = b; } }
+  for (const b of $$('#sideTab button[data-v]')) { const is = S.panel && b.dataset.v === group; b.classList.toggle('on', is); b.setAttribute('aria-expanded', is); if (b.dataset.v === group) { $('#sideTitle').textContent = b.querySelector('span').textContent; if (is) on = b; } }
   const lens = $('#sideTab .lens');
   lens.classList.toggle('on', !!on);
   if (on) { lens.style.transform = `translateY(${on.offsetTop}px)`; lens.style.height = `${on.offsetHeight}px`; }
-  if (S.sideTab === 'scopes') { drawGop(); drawScopeNow(); paintLufs(); }
+  if (S.sideTab === 'scopes' && studio) { drawGop(); drawScopeNow(); paintLufs(); }
   if (S.sideTab === 'sound') drawDevices();
 }
-function setSide(on) { S.side = on; save(); closePops(); showSideTab(); showSide(); placeLenses(); setTimeout(() => fitWindow(true), 30); }
-function openTab(tab) { S.sideTab = tab; if (groupOf(tab) === 'check') S.checkTab = tab; setSide(true); }
+function setSide(on) { S.panel = on; save(); closePops(); showSideTab(); showSide(); placeLenses(); }
+function openTab(tab) { S.sideTab = tab; if (groupOf(tab) === 'check') S.checkTab = tab; setSide(true); setStudio(true); }
 $('#sideBtn').addEventListener('click', () => setSide(false));
 $('#sideTab').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-v]'); if (!b) return;
-  if (S.side && groupOf(S.sideTab) === b.dataset.v) return setSide(false);
+  if (S.panel && groupOf(S.sideTab) === b.dataset.v) return setSide(false);
   openTab(b.dataset.v === 'check' ? S.checkTab : b.dataset.v);
 });
-function showSide() { setBody('no-side', !S.side); setTimeout(() => { drawWave(); placeLenses(); placeMask(); fitWindow(false); }, 0); }
+function showSide() { setBody('no-side', !S.panel); setTimeout(() => { drawWave(); placeLenses(); placeMask(); }, 0); }
 function drawDots() {
   const on = {
     play: [S.speed !== 1 && `${+S.speed.toFixed(2)}×`, S.loop && t('Loop'), (inPt != null || outPt != null) && t('In and out')],
@@ -1444,7 +1477,7 @@ function drawNow() {
   $('#nowName').textContent = cur.info?.title || cur.item.name;
   $('#nowFacts').textContent = (vi && hasPicture() ? [`${vi.width}×${vi.height}`, vi.fps ? `${+(+vi.fps).toFixed(3)} fps` : '', vi.codec] : [cur.info?.audio?.[0]?.codec]).filter(Boolean).join(' · ').toLowerCase();
 }
-$('#now').addEventListener('click', () => (S.side && S.sideTab === 'info' ? setSide(false) : openTab('info')));
+$('#now').addEventListener('click', () => (studio && S.panel && S.sideTab === 'info' ? setSide(false) : openTab('info')));
 
 // the one popover left: the smaller windows, over its button
 function closePops() { $('#popView').hidden = true; $('#viewBtn').classList.remove('on'); }
@@ -1465,13 +1498,13 @@ const TOOLS = [
   ['Check', 'Info', '', () => openTab('info')], ['Check', 'Copy the facts', '', pressed('copyInfo')], ['Check', 'Show in the folder', '', pressed('revealFile')], ['Check', 'Scopes', '', () => openTab('scopes')], ['Check', 'Meters and loudness', '', () => openTab('scopes')],
   ['Check', 'GOP and bitrate', '', () => { openTab('scopes'); $('#scanBtn').click(); }], ['Check', 'QC report', '', () => { openTab('scopes'); $('#qcBtn').click(); }],
   ['Notes', 'Add a marker', 'N', () => askMarker()], ['Notes', 'Rating', '1 … 5', () => openTab('notes')], ['Notes', 'Save the notes as CSV', '', pressed('notesCsv')], ['Notes', 'Save the markers as EDL', '', pressed('notesEdl')],
-  ['Window', 'Full screen', 'F', () => toggleFull()], ['Window', 'Mini player', '⌘/Ctrl Shift M', () => setMini(true)], ['Window', 'Only the picture', 'B', () => setCompact(true)], ['Window', 'Picture in picture', 'P', () => togglePip()],
+  ['Window', 'Full screen', 'F', () => toggleFull()], ['Window', 'Mini player', '⌘/Ctrl Shift M', () => setMini(true)], ['Window', 'Tools open or closed', 'B', () => setStudio(!studio)], ['Window', 'Picture in picture', 'P', () => togglePip()],
   ['Window', 'Settings', '⌘/Ctrl ,', () => setOpen(true)], ['Window', 'Keys', '', () => { setOpen(true); showPage('keys'); }],
 ];
 const plain = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ');
 const keyFor = (k) => k.replace('⌘/Ctrl', platform === 'darwin' ? '⌘' : 'Ctrl');
 let findRows = [], findAt = 0;
-function findOpen(on) { $('#findVeil').hidden = !on; if (!on) return $('#findField').blur(); closePops(); $('#findField').value = ''; drawFind(); $('#findField').focus(); }
+function findOpen(on) { $('#findVeil').hidden = !on; keepAmb(); if (!on) return $('#findField').blur(); closePops(); $('#findField').value = ''; drawFind(); $('#findField').focus(); }
 function drawFind() {
   const words = plain($('#findField').value).split(/\s+/).filter(Boolean);
   findRows = TOOLS.filter(([g, n]) => { const all = plain(`${g} ${n} ${EL[g] || ''} ${EL[n] || ''}`); return words.every((w) => all.includes(w)); });
@@ -1493,7 +1526,7 @@ const KEYS = [
   ['← →', 'One frame back or forward'], ['Shift ← →', 'One second back or forward'], ['Home  End', 'Start, end'],
   ['I  O', 'Mark in, mark out'], ['Shift I  O', 'Go to in, go to out'], ['Alt X', 'Clear in and out'], ['/', 'Play from in to out'],
   ['⌘/Ctrl L', 'Loop'], ['⌘/Ctrl ← →', 'Previous file, next file'], ['Page ↑ ↓', 'Previous chapter, next chapter'], ['↑ ↓', 'Volume up, down'], ['M', 'Sound on or off'],
-  ['[  ]', 'Slower, faster'], ['\\', 'Normal speed'], ['S', 'Subtitles on or off'], ['F', 'Full screen'], ['B', 'Small bezel'], ['P', 'Picture in picture'], ['⌘/Ctrl Shift M', 'Mini player'],
+  ['[  ]', 'Slower, faster'], ['\\', 'Normal speed'], ['S', 'Subtitles on or off'], ['F', 'Full screen'], ['B', 'Tools open or closed'], ['P', 'Picture in picture'], ['⌘/Ctrl Shift M', 'Mini player'],
   ['⌘/Ctrl Shift S', 'Save the frame as a picture'], ['⌘/Ctrl O', 'Open files'], ['⌘/Ctrl U', 'Open a web address'], ['N', 'Add a marker'], ['G', 'Go to a timecode'], ['R', 'Turn the picture 90°'], ['⌘/Ctrl K', 'Find a tool'], ['1 … 5', 'Rating 1 to 5'],
 ];
 function drawKeys() { $('#keysList').innerHTML = KEYS.map(([k, d]) => `<kbd>${esc(k)}</kbd><span>${esc(t(d))}</span>`).join(''); }
@@ -1510,7 +1543,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (!$('#urlVeil').hidden) { if (e.key === 'Escape') urlOpen(false); if (e.key === 'Enter') urlGo(); return; }
   if (!$('#noteAsk').hidden) return;
-  if (e.key === 'Escape') { closePops(); if (document.body.classList.contains('compact')) setCompact(false); if (document.body.classList.contains('mini')) setMini(false); return; }
+  if (e.key === 'Escape') { closePops(); if (document.body.classList.contains('mini')) setMini(false); else if (studio && e.target.matches('body')) setStudio(false); return; }
   if (e.target.matches('input, select, textarea')) return;
   if (!mod && !e.altKey && (e.key === 'g' || e.key === 'G' || e.key === 'γ' || e.key === 'Γ')) { e.preventDefault(); return askClock(); }
   if (mod && (e.key.toLowerCase() === 'k' || e.key === 'κ')) { e.preventDefault(); return findOpen(true); }
@@ -1522,6 +1555,7 @@ document.addEventListener('keydown', (e) => {
   if (mod && e.key === 'ArrowRight') { e.preventDefault(); return next(1); }
   if (mod && e.key === 'ArrowLeft') { e.preventDefault(); return next(-1); }
   if (mod) return;
+  if (!studio && /^(Arrow|Page|Home|End|Space)|^Key[JKLIO]$/.test(e.code)) peek();
   const k = e.key.toLowerCase();
   if (e.code === 'Space') { e.preventDefault(); return togglePlay(); }
   if (k === 'k') { kDown = true; return K(); }
@@ -1545,7 +1579,7 @@ document.addEventListener('keydown', (e) => {
   if (k === 'm') return setMuted(!S.muted);
   if (k === 's') return toggleSubs();
   if (k === 'f') return toggleFull();
-  if (k === 'b') return setCompact(!document.body.classList.contains('compact'));
+  if (k === 'b') return setStudio(!studio);
   if (k === 'p') return togglePip();
   if (k === 'r') return turnPicture();
   if (k === 'n') return askMarker();
@@ -1572,8 +1606,7 @@ $('#loop').addEventListener('input', (e) => setLoop(e.target.checked));
 $('#snap').addEventListener('click', snapshot);
 $('#full').addEventListener('click', toggleFull);
 $('#pip').addEventListener('click', togglePip);
-$('#compact').addEventListener('click', () => setCompact(true));
-$('#screen').addEventListener('click', (e) => { if (cur && (e.target === v || e.target.id === 'mask' || e.target.id === 'subs')) togglePlay(); });
+$('#screen').addEventListener('click', (e) => { if (cur && !dragged && (e.target === v || e.target.id === 'mask' || e.target.id === 'subs')) togglePlay(); });
 $('#screen').addEventListener('dblclick', (e) => { if (cur && e.target === v) toggleFull(); });
 $('#queue').addEventListener('click', (e) => {
   const x = e.target.closest('[data-x]');
@@ -1652,8 +1685,6 @@ $('#defaultApply').addEventListener('click', async () => {
 drawGroups();
 
 // the controls fade while it plays and the mouse rests
-$('#quiet').checked = S.quiet; setBody('quiet', S.quiet);
-$('#quiet').addEventListener('input', (e) => { S.quiet = e.target.checked; save(); setBody('quiet', S.quiet); });
 
 // ---------- Drop anywhere ----------
 let dragDepth = 0;
@@ -1697,7 +1728,7 @@ $('#autoUpdate').addEventListener('input', (e) => { S.autoUpdate = e.target.chec
 $('#update').addEventListener('click', () => window.api.update.install());
 $('#updRestart').addEventListener('click', () => window.api.update.install());
 $('#updCheck').addEventListener('click', () => { showUpdate({ ...upd, status: 'checking' }); window.api.update.check().then(showUpdate); });
-const setOpen = (on) => { $('#settings').hidden = !on; if (on) { showUpdate(); placeLenses(); drawDevices(); if (platform === 'darwin') checkDefaults(); $('#closeSettings').focus(); } };
+const setOpen = (on) => { $('#settings').hidden = !on; if (on) { showUpdate(); placeLenses(); drawDevices(); if (platform === 'darwin') checkDefaults(); $('#closeSettings').focus(); } keepAmb(); };
 function showPage(name) {
   for (const b of $$('.set-item[data-page]')) b.classList.toggle('on', b.dataset.page === name);
   for (const p of $$('.set-page')) p.hidden = p.dataset.page !== name;
@@ -1747,7 +1778,7 @@ function lufsAdd(power) {
   if (lufs.n >= 30 && (lufs.n - 30) % 10 === 0) luAdd(lufs.shorts, avg(lufs.s));
 }
 // the scopes are on screen: only then are they drawn and the sound's meters read
-const scopesOn = () => S.side && S.sideTab === 'scopes' && !document.hidden && !document.body.classList.contains('mini') && !document.body.classList.contains('compact');
+const scopesOn = () => studio && S.panel && S.sideTab === 'scopes' && !document.hidden && !document.body.classList.contains('mini');
 async function tapAudio() {
   if (!audio || tap) return;
   const { ctx, src, N } = audio;
@@ -2136,7 +2167,7 @@ function applyCompare() {
   const on = !!B.cur;
   $('#cmp').hidden = !on;
   $('#cmp').classList.toggle('wipe-mode', S.cmpMode === 'wipe'); $('#cmp').classList.toggle('side-mode', S.cmpMode === 'side');
-  setBody('cmp-side', on && S.cmpMode === 'side');
+  setBody('cmp-side', on && S.cmpMode === 'side'); applyPicture();
   $('#cmpName').textContent = on ? B.cur.item.name : '';
   $('#cmpOff').hidden = !on; $('#cmpRow').hidden = !on;
   $('#cmpOffset').textContent = `${B.offset >= 0 ? '+' : ''}${Math.round(B.offset * fps())} fr`;
@@ -2178,7 +2209,7 @@ setMuted(S.muted);
 v.preservesPitch = S.keepPitch;
 $('#keepPitch').checked = S.keepPitch;
 $('#resume').checked = S.resume;
-for (const [id, key] of [['keepQueue', 'keepQueue'], ['autoplayOpen', 'autoplayOpen'], ['keepLook', 'keepLook'], ['keepSound', 'keepSound'], ['subAuto', 'subAuto'], ['bezelTop', 'bezelTop']]) {
+for (const [id, key] of [['keepQueue', 'keepQueue'], ['autoplayOpen', 'autoplayOpen'], ['keepLook', 'keepLook'], ['keepSound', 'keepSound'], ['subAuto', 'subAuto']]) {
   $('#' + id).checked = S[key];
   $('#' + id).addEventListener('input', (e) => { S[key] = e.target.checked; save(); });
 }
@@ -2186,7 +2217,6 @@ $('#subLang').value = S.subLang; $('#subLang').addEventListener('input', (e) => 
 setLoop(S.loop);
 $('#followPic2').checked = S.followPic;
 $('#onTop').checked = S.onTop; if (S.onTop) window.api.onTop(true);
-$('#bzTop').classList.toggle('on', S.onTop);
 setSpeed(S.speed);
 applySubSize();
 applyPicture();

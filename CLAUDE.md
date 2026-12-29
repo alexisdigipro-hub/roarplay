@@ -74,7 +74,16 @@ goes through `t()` or a data-i18n attribute and gets its Greek.
   it starts. **A new tool goes into its group's panel and into TOOLS (Find, Cmd/Ctrl+K) with its Greek; never a new button in the row.** Settings
   are six pages named as the groups; what has a control in a panel is not repeated there. Full screen is the whole page (body.full, body.idle).
   Its styles are the last block of styles.css ("1.0"). This replaces what 0.6.0 to 0.9.0 say of rows, tabs, Adjust and #sideBtn's place.
-- 0.9.0 (29 Dec): two looks, Settings > General > Look (S.look, html[data-look], applyLook): Graphite and EditPanel (src/theme-panel.css only). Anything new must look right in both. The side opens and closes with #sideBtn (setSide), or a press on the tab that is on.
+- **2.0.0** (Alex, 29 Dec, with two pictures: "when it starts I do not want a frame; with hover the basic buttons, and one of them opens it, in an
+  arrangement of our own, with the logic of liquid glass, blurred and dark, the corners a little rounded"): two shapes. **The picture alone**, always
+  the start: it fills the window, the name (.top) and one row (.transport) come over it with the mouse (body.over, peek / restUi) and go with it; the
+  picture itself is what moves the window (main.js 'drag'). **The tools** (body.studio, setStudio, B or #studioBtn; openTab opens them too): .rail with
+  Find, the six groups by name and Settings at the left, the picture and its row in the middle, the group's .side at the right (S.panel). Each shape
+  has its own window size (main.js settle, 'studio'); the window's own buttons come and go with the controls (main.js chrome). The glass is lit by the
+  film: paintAmb draws the frame 48 px wide, blurred in itself, four times a second, into every canvas.amb; never a backdrop-filter. Corners: --r 8px,
+  --R 12px; only play is round. This replaces what 1.0.0, 0.9.0 and 0.6.0 say of the top row, the rail at the right, full screen's floating bars, the
+  small bezel (gone: the picture alone is it) and "opens as it was left" for the panel.
+- 0.9.0 (29 Dec): two looks, Settings > General > Look (S.look, html[data-look], applyLook): Glass (the key is still graphite) and EditPanel (src/theme-panel.css only). Anything new must look right in both. The side opens and closes with #sideBtn (setSide), or a press on the tab that is on.
 - Light (Alex, 29 Dec: "make it much lighter, it must not stutter"): the page draws per film frame (watchFrames), never in an endless
   requestAnimationFrame; what moves while playing moves by transform (put / fill); no backdrop blur anywhere; scopes and meters work only when scopesOn();
   the list is patched row by row (drawQueue); loudness is a histogram (lufsAdd); camera readers write straight into ffmpeg, never through main.js;

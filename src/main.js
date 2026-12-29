@@ -34,12 +34,12 @@ function startSize() {
 }
 
 // the window opens where and as it was left (Alex, 3 Nov: "it should remember how I left it"): its place and size,
-// maximized, full screen. userData/window.json; a place on a screen no longer there is dropped. The small bezel's
-// size and the picture's own full screen (F) are not kept: the window comes back as it was before them.
+// maximized, full screen. userData/window.json; a place on a screen no longer there is dropped. The place kept
+// is the picture's own; the size of the window with the tools open is kept beside it (`studio`).
 const stateFile = () => path.join(app.getPath('userData'), 'window.json');
-let compactOn = false, miniOn = false, htmlFull = false, saveTimer = null;
+let studioOn = false, miniOn = false, htmlFull = false, saveTimer = null;
 // a window let go smaller than this becomes the mini player (Alex, 3 Dec: "or when you make it small by dragging")
-const MINI_W = 480, MINI_H = 300;
+const MINI_W = 340, MINI_H = 140;
 function readState() {
   try {
     const s = JSON.parse(fs.readFileSync(stateFile(), 'utf8'));
@@ -55,26 +55,29 @@ function readState() {
     return s;
   } catch { return {}; }
 }
-let lastBounds = null, bigBounds = null;
+let lastBounds = null, bigBounds = null, studioSize = null;
 function writeState() {
   if (!win || win.isDestroyed()) return;
   const full = win.isFullScreen() && !htmlFull;
-  if (!compactOn && !miniOn && !win.isMinimized()) lastBounds = (win.isMaximized() || win.isFullScreen()) ? win.getNormalBounds() : win.getBounds();
+  if (studioOn && !miniOn && !win.isMinimized() && !win.isMaximized() && !win.isFullScreen()) { const b = win.getBounds(); studioSize = { width: b.width, height: b.height }; }
+  if (!studioOn && !miniOn && !win.isMinimized()) lastBounds = (win.isMaximized() || win.isFullScreen()) ? win.getNormalBounds() : win.getBounds();
   if (lastBounds && lastBounds.width >= MINI_W && lastBounds.height >= MINI_H) bigBounds = lastBounds;
-  const s = { ...(bigBounds || lastBounds || {}), maximized: win.isMaximized(), fullscreen: full };
+  const s = { ...(bigBounds || lastBounds || {}), maximized: win.isMaximized(), fullscreen: full, studio: studioSize };
   try { fs.writeFileSync(stateFile(), JSON.stringify(s)); } catch {}
 }
 const writeStateSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(writeState, 500); };
 
+const MIN = { pic: [260, 110], studio: [760, 480] };
 function createWindow() {
   const frame = process.platform === 'darwin'
-    ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 21 } }
-    : { titleBarStyle: 'hidden', titleBarOverlay: { color: '#2b3038', symbolColor: '#eef0f3', height: 58 } };
+    ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 14 } }
+    : { titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#eef0f3', height: 40 } };
   const was = readState();
+  if (was.studio?.width >= MIN.studio[0]) studioSize = was.studio;
   const place = Number.isFinite(was.width) ? (Number.isFinite(was.x) ? { x: was.x, y: was.y, width: was.width, height: was.height } : { width: was.width, height: was.height, center: true }) : { ...startSize(), center: true };
   if (Number.isFinite(was.width)) lastBounds = { x: was.x, y: was.y, width: was.width, height: was.height };
   win = new BrowserWindow({
-    ...place, minWidth: 360, minHeight: 220, show: false, backgroundColor: '#1b1e23', autoHideMenuBar: true, ...frame,
+    ...place, minWidth: MIN.pic[0], minHeight: MIN.pic[1], show: false, backgroundColor: '#0b0c0e', autoHideMenuBar: true, ...frame,
     title: 'RoarPlay',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
@@ -87,12 +90,12 @@ function createWindow() {
   // let go smaller than MINI_W x MINI_H by dragging: the page turns into the mini player (macOS and Windows tell when
   // the drag ends)
   win.on('resized', () => {
-    if (miniOn || compactOn || win.isMaximized() || win.isFullScreen()) return;
+    if (miniOn || studioOn || win.isMaximized() || win.isFullScreen()) return;
     const b = win.getBounds();
     if (b.width < MINI_W || b.height < MINI_H) win.webContents.send('want-mini');
   });
   win.on('enter-html-full-screen', () => { htmlFull = true; });
-  win.on('leave-html-full-screen', () => { htmlFull = false; writeStateSoon(); });
+  win.on('leave-html-full-screen', () => { htmlFull = false; setTimeout(() => settle(), 60); writeStateSoon(); });
   win.on('close', () => { clearTimeout(saveTimer); writeState(); });
   win.loadFile(path.join(__dirname, 'index.html'));
   win.webContents.once('did-finish-load', () => { if (waiting.length) { win.webContents.send('open-files', waiting); waiting = []; } });
@@ -408,13 +411,9 @@ ipcMain.handle('copy', (_e, text) => clipboard.writeText(String(text || '')));
 
 // the window takes the picture's shape (Alex, 31 Oct): `extra` is what the window holds around the picture (the top
 // row, the transport, the side, the paddings), so the picture itself keeps `ratio` while the window is resized by hand
-// Windows draws its own three buttons over the top row: they take the look's colour
-ipcMain.handle('look', (_e, look) => {
-  if (process.platform !== 'darwin' && win && !win.isDestroyed()) win.setTitleBarOverlay({ color: look === 'panel' ? '#1b2027' : '#2b3038', symbolColor: '#eef0f3', height: 58 });
-});
 ipcMain.handle('fit', (_e, { ratio, extra, resize }) => {
   if (!win) return;
-  if (!ratio || miniOn) { win.setAspectRatio(0); return; }
+  if (!ratio || miniOn || studioOn) { win.setAspectRatio(0); return; }
   win.setAspectRatio(ratio, { width: Math.round(extra.width), height: Math.round(extra.height) });
   if (!resize) return;
   // keep the width, give the picture its height; smaller only when the screen is smaller
@@ -430,14 +429,47 @@ ipcMain.handle('fit', (_e, { ratio, extra, resize }) => {
   const nb = win.getBounds();
   win.setPosition(Math.max(area.x, Math.min(b.x, area.x + area.width - nb.width)), Math.max(area.y, Math.min(b.y, area.y + area.height - nb.height)));
 });
-// the small bezel (Alex, 31 Oct): only the picture, a thin frame, the controls when the mouse comes; the Mac's
-// traffic lights hide with the top row
-ipcMain.handle('compact', (_e, on) => {
-  if (!win) return;
-  if (process.platform === 'darwin') win.setWindowButtonVisibility(!on);
-  win.setMinimumSize(on ? 240 : 360, on ? 160 : 220);
-  if (on) writeState();
-  compactOn = !!on;
+/* the two shapes of the window (Alex, 29 Dec: "when it starts I do not want a frame; with hover the basic buttons, and one of
+   them opens it"): the picture alone, and the picture with the tools. Each keeps its own size; a full or maximized window
+   stays as it is and settles when it is let go. */
+let picBefore = null;
+function settle() {
+  if (!win || win.isDestroyed() || miniOn || win.isMaximized() || win.isFullScreen() || htmlFull) return;
+  const now = win.getBounds(), a = screen.getDisplayMatching(now).workArea;
+  let w, h, cx = now.x + now.width / 2, cy = now.y + now.height / 2;
+  if (studioOn) {
+    if (!picBefore) picBefore = now;
+    w = studioSize?.width || Math.max(1240, now.width + 240); h = studioSize?.height || Math.max(780, now.height + 60);
+    win.setAspectRatio(0);
+  } else {
+    if (!picBefore) return;
+    w = picBefore.width; h = picBefore.height; cx = picBefore.x + w / 2; cy = picBefore.y + h / 2; picBefore = null;
+  }
+  w = Math.round(Math.min(w, a.width - 16)); h = Math.round(Math.min(h, a.height - 16));
+  win.setMinimumSize(...MIN[studioOn ? 'studio' : 'pic']);
+  win.setBounds({ x: Math.round(Math.max(a.x, Math.min(cx - w / 2, a.x + a.width - w))), y: Math.round(Math.max(a.y, Math.min(cy - h / 2, a.y + a.height - h))), width: w, height: h });
+}
+ipcMain.handle('studio', (_e, on) => {
+  if (!win || !!on === studioOn) return;
+  writeState();
+  studioOn = !!on;
+  settle();
+});
+// the window's own buttons (the Mac's three lights, Windows' three marks) come and go with the controls
+function chrome(show) {
+  if (!win || win.isDestroyed()) return;
+  if (process.platform === 'darwin') win.setWindowButtonVisibility(!!show);
+  else win.setTitleBarOverlay({ color: '#00000000', symbolColor: show ? '#eef0f3' : '#00000000', height: 40 });
+}
+ipcMain.handle('chrome', (_e, show) => { if (!miniOn) chrome(show); });
+// the picture is what one takes hold of to move the window: 'start' at the press, true as the mouse goes, false when it is let go;
+// where the mouse is on the screen is asked of the system, so the window's own moving cannot confuse it
+let dragFrom = null;
+ipcMain.handle('drag', (_e, d) => {
+  if (!win || !d || win.isMaximized() || win.isFullScreen()) { dragFrom = null; return; }
+  const at = screen.getCursorScreenPoint();
+  if (d === 'start') dragFrom = { at, b: win.getBounds() };
+  else if (dragFrom) win.setBounds({ ...dragFrom.b, x: Math.round(dragFrom.b.x + at.x - dragFrom.at.x), y: Math.round(dragFrom.b.y + at.y - dragFrom.at.y) });
 });
 /* the mini player (Alex, 3 Dec: "a very small player, a line, playing somewhere at the edge"): one strip, 52 high, at
    the foot of the screen on the right, over the other windows; its width can be dragged, not its height. The way back
@@ -464,10 +496,11 @@ ipcMain.handle('mini', (_e, on) => {
     miniOn = false;
     const a = screen.getDisplayMatching(win.getBounds()).workArea;
     win.setMaximumSize(Math.max(a.width, 10000), Math.max(a.height, 10000));
-    win.setMinimumSize(compactOn ? 240 : 360, compactOn ? 160 : 220);
-    if (process.platform === 'darwin') win.setWindowButtonVisibility(!compactOn);
+    win.setMinimumSize(...MIN[studioOn ? 'studio' : 'pic']);
+    chrome(true);
     let b = miniBefore?.bounds;
     if (!b || b.width < MINI_W || b.height < MINI_H) b = bigBounds;
+    if (studioOn && b && b.width < MIN.studio[0]) b = null;
     if (b) win.setBounds(b);
     else { win.setSize(startSize().width, startSize().height); win.center(); }
     win.setAlwaysOnTop(!!miniBefore?.onTop, 'floating');
