@@ -2,11 +2,16 @@
 
 Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Greek, friendly and concrete, no em dashes.
 
-## 1.0.0 (29 Dec 2026; Alex: "put the update out when you finish"; 0.9.0 goes out inside it, it was never released alone)
+## 1.0.0 (released 29 Dec 2026, build-25, with 0.9.0 inside it)
 - The new arrangement: one light row, six groups in a rail with one panel each, Find a tool (Cmd/Ctrl+K), Settings in six pages. No tool
   and no setting was lost (the ids of 0.9.0 and 1.0.0 were compared); pitch, subtitle size, fit and the output device were in two places
   and are now only in the player.
-- After a release: new pictures and words for themadlions.com/lab/roarplay/ and roarstars.com (they show 0.9).
+- Checked: BRAW and R3D on GitHub's Macs, both Mac builds accepted by Apple, the three downloads equal to the release. The pages of
+  themadlions.com/lab/roarplay/ and roarstars.com show 1.0. Not seen yet on Alex's own Mac or on Windows: one BRAW, one R3D, one ProRes.
+- GitHub is often short of Macs: a check cancelled with "not acquired by Runner" never ran; ask again with rerun-failed-jobs.
+- The work goes on in a Claude project (Alex, 29 Dec). Waiting for his decision: signing for Windows (about 10 $ a month), the owner's
+  name in the licence (a lawyer), a private repository (as it is now it would stop downloads and updates), branch protection, deleting old
+  branches and two hidden draft packages, drawing on the frame in Notes.
 
 ## 0.9.0 (29 Dec 2026, released inside 1.0.0)
 - The EditPanel look (Settings > General > Look), after the plugin's panel.
