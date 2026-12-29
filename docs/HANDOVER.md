@@ -2,6 +2,18 @@
 
 Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Greek, friendly and concrete, no em dashes.
 
+## 2.0.0 (29 Dec 2026, NOT released: Alex sees the pictures first and says yes)
+- The new design, from Alex's two pictures: it opens with the picture alone and no frame; the mouse brings the name and one row (sound, clock, frame
+  back, play, frame on, length, Tools, full screen); Tools (or B) opens the dark blurred glass with the groups at the left, the picture, the open panel at
+  the right. How it is built is in CLAUDE.md, 2.0.0.
+- Gone because the new start does the same: the small bezel and its "always on top", and the choice "Only the picture while it plays" (Always on top is
+  still in Settings). The Graphite look became Glass; EditPanel stays and has the new arrangement too.
+- Checked in Electron on Linux: every tool, both looks, windows from 300 to 1360 wide, camera RAW's buttons, full screen, mini player, moving the window
+  with a real pointer, 60 refreshes a second and no dropped frame with the scopes on. **Not seen on a real Mac or Windows**: the three lights of the Mac
+  that hide with the controls, moving the window by the picture, Windows' transparent buttons.
+- After his yes: merge, run desktop.yml, then new pictures and words on themadlions.com/lab/roarplay/ and roarstars.com (img/p/u-play.webp,
+  img/how/play-1, 2, 4, img/og/roarplay.jpg).
+
 ## 1.0.0 (released 29 Dec 2026, build-25, with 0.9.0 inside it)
 - The new arrangement: one light row, six groups in a rail with one panel each, Find a tool (Cmd/Ctrl+K), Settings in six pages. No tool
   and no setting was lost (the ids of 0.9.0 and 1.0.0 were compared); pitch, subtitle size, fit and the output device were in two places

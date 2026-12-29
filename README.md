@@ -59,7 +59,7 @@ these is happening.
 - **Speed** 0.25× to 4× (Playing > Speed, or [ and ], \ for normal), the voices keeping their pitch.
 - **Chapters**: ticks on the bar with their names, Page Up and Page Down, the list in Info.
 - **Picture**: Fit, Fill or 1:1; an aspect (2.39, 2.00, 1.85, 16:9, 4:3, 1:1, 4:5, 9:16) that
-  reshapes the window itself and fills it with the picture (in full screen or the bezel, dark bands show the frame instead);
+  reshapes the window itself and fills it with the picture (in full screen or with the tools open, dark bands show the frame instead);
   zoom; turn, mirror, upside down; brightness, contrast, saturation. The window takes the picture's shape when a file
   opens and keeps it while you resize (can be turned off).
 - **Sound**: the sound track; what you hear (stereo, left only, right only, mono, swapped); a delay in
@@ -73,13 +73,16 @@ these is happening.
   primaries, transfer, matrix, aspect ratios, bitrate, rates; sound: codec, rate, channels, sample format; subtitles,
   data and timecode tracks, attachments) with its tags, flags and side data, chapters, dates, and the whole ffmpeg
   report. Copy all puts it on the clipboard.
-- **Small bezel** (B, or the smaller windows button): only the picture inside a thin frame, no bars; a small bar with play, the
-  clock, Always on top and the way back comes when the mouse moves. Picture in picture with P.
+- **The picture alone** (2.0, Alex: "when it starts I do not want a frame"): RoarPlay opens with the picture from edge to edge. The mouse
+  brings its name and one row: the sound, the clock, frame back, play, frame on, the length, Tools and full screen (and, on a camera RAW
+  clip, Slow motion and its resolution); they go when the mouse leaves or rests. Press the picture to play or pause, drag it to move the
+  window. Picture in picture with P.
+- **Tools** (2.0; the button in the row, or B): the window opens in dark blurred glass that takes its light from the film: Find, the six
+  groups and Settings at the left, the picture and its row in the middle, the open group's panel at the right. The same button, B or Esc
+  goes back to the picture alone, at the size it had. Each of the two keeps its own size.
 - **Full screen** with F or a double click; the controls hide when the mouse rests.
-- **Six groups** (1.0, Alex: "a very smart tidy-up of every tool, without so many buttons, more 2027"): the row under the
-  picture holds only the clock, frame back, play, frame on, the volume, the smaller windows and full screen (and, on a
-  camera RAW clip, Slow motion and its resolution). Every other tool lives in one of six groups that stand by name in the
-  rail at the right: **List** (add, web address, shuffle, save, clear), **Playing** (speed, in and out, loop, previous,
+- **Six groups** (1.0, Alex: "a very smart tidy-up of every tool, without so many buttons"): every tool lives in one of six groups that
+  stand by name at the left of the open window: **List** (add, web address, shuffle, save, clear), **Playing** (speed, in and out, loop, previous,
   back, forward, next), **Picture** (save frame, turn, frame, colour, LUT, subtitles, compare), **Sound**, **Check**
   (Info, Scopes) and **Notes**. A press opens the group's panel beside the picture, another press or its × closes it. A
   small dot on a group says that something in it is not as it starts (a speed, a look, a loop).
@@ -93,19 +96,18 @@ these is happening.
 - **Mini player** (0.7.0; Cmd/Ctrl+Shift+M, or the smaller windows button): RoarPlay becomes one small line at the foot
   of the screen on the right, over the other windows: the cover (or a small copy of the picture), the name, the time,
   previous, play, next and the way back, with a thin line along its foot to seek. Its width can be dragged. Dragging
-  the window smaller than 480 by 300 turns it into the mini player by itself. The way back (the button, a double click,
+  the window smaller than 340 by 140 turns it into the mini player by itself. The way back (the button, a double click,
   Esc) brings the window back as it was. It stays a mini player when RoarPlay opens again.
-  While a file plays and the mouse rests, every control fades and only the picture stays (Settings > Playing).
 - **Open with RoarPlay** (Settings): turn on groups of kinds (common video, camera and broadcast, music, studio sound…)
   or single kinds, press Apply once. RoarPlay asks the Mac first for the general kinds (two confirmations), then only for
   what is still missing, and shows which kinds already open with it. On Windows the system's Default apps page opens.
-- **Two looks** (0.9.0, Settings > General > Look): Graphite, and EditPanel, after the EditPanel plugin.
+- **Two looks** (0.9.0, Settings > General > Look): Glass (2.0, before it Graphite), and EditPanel, after the EditPanel plugin.
 - **Settings** (1.0): six pages, named as the groups: General (language, look, window, updates), Playing, Picture (look
   kept, saved frames, quality, camera RAW), Sound and subtitles, Files (what a double-click opens in RoarPlay), Keys. What
   has its own control in the player (pitch, subtitle size, fit, the output device) is only there, not here too.
 - **Opens as you left it** (0.6.0, Alex 3 Nov): the window's place and size, maximized or full screen (userData/window.json,
-  main.js readState / writeState; a place on a screen that is gone is dropped, the small bezel's size is never kept), the
-  side open or closed and its tab, the loop, the volume and mute, the speed, the scope
+  main.js readState / writeState; a place on a screen that is gone is dropped, the picture alone and the tools
+  each with its own size), the group that was open, the loop, the volume and mute, the speed, the scope
   and every popover choice. A fresh install opens with the side closed.
 - A stream starts playing once two seconds have come, and the window takes its shape before it starts, so the first
   seconds do not stutter.
