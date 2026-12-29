@@ -2,13 +2,13 @@
 
 Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Greek, friendly and concrete, no em dashes.
 
-## 1.0.0 (29 Dec 2026, built, not released: waits for Alex's yes)
+## 1.0.0 (29 Dec 2026; Alex: "put the update out when you finish"; 0.9.0 goes out inside it, it was never released alone)
 - The new arrangement: one light row, six groups in a rail with one panel each, Find a tool (Cmd/Ctrl+K), Settings in six pages. No tool
   and no setting was lost (the ids of 0.9.0 and 1.0.0 were compared); pitch, subtitle size, fit and the output device were in two places
   and are now only in the player.
 - After a release: new pictures and words for themadlions.com/lab/roarplay/ and roarstars.com (they show 0.9).
 
-## 0.9.0 (29 Dec 2026, built, not released: waits for Alex's yes)
+## 0.9.0 (29 Dec 2026, released inside 1.0.0)
 - The EditPanel look (Settings > General > Look), after the plugin's panel.
 - The side has its own button at the end of the top row (Alex: "the right panel does not close?"); a press on the lit tab still closes it.
 - Much lighter. Measured in Electron on Linux without a graphics card, 0.8.0 against 0.9.0: screen refreshes while playing 21 -> 60 a
