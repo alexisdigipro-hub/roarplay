@@ -235,11 +235,14 @@ async function probeBraw(file, reader = 'braw') {
   };
 }
 
+// work nobody waits for (the list's facts, a sound's shape, the scans) gives way to what plays
+const quietly = (p) => { try { if (p?.pid) require('os').setPriority(p.pid, 10); } catch {} return p; };
+
 function probe(file, opts = {}) {
   if (isBraw(file) && BRAW) return probeBraw(file);
   if (isR3d(file) && R3D) return probeBraw(file, 'r3d');
   return new Promise((resolve) => {
-    execFile(FFMPEG, ['-hide_banner', ...inputArgs(file, opts)], { maxBuffer: 16 * 1024 * 1024, windowsHide: true, timeout: 30000 }, (_e, _o, stderr) => {
+    const p = execFile(FFMPEG, ['-hide_banner', ...inputArgs(file, opts)], { maxBuffer: 16 * 1024 * 1024, windowsHide: true, timeout: 30000 }, (_e, _o, stderr) => {
       const text = String(stderr || '').replace(/\nAt least one output file must be specified\s*$/, '');
       const info = parseProbe(text);
       if (!info.container) info.error = (text.trim().split('\n').pop() || 'Cannot read the file').replace(/^.*?: /, '');
@@ -252,6 +255,7 @@ function probe(file, opts = {}) {
       info.chapters = info.detail.chapters.map((c) => ({ start: c.start, end: c.end, title: c.tags.title || '' }));
       resolve(info);
     });
+    if (opts.quiet) quietly(p);
   });
 }
 
@@ -387,6 +391,7 @@ function waveform(file, track = 0, bins = 1200, duration = 0) {
   return new Promise((resolve) => {
     const p = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-nostdin', ...inputArgs(file), '-map', `0:a:${track}`, '-vn', '-sn', '-dn', '-ac', '1', '-ar', '8000',
       '-f', 's16le', 'pipe:1'], { windowsHide: true });
+    quietly(p);
     const total = duration > 0 ? Math.ceil(duration * 8000) : 0;
     const per = total ? Math.max(1, Math.floor(total / bins)) : 4000;
     const peaks = [];
@@ -479,6 +484,7 @@ function subtitleFilesBeside(file) {
 function packets(file, info, { onProgress = null } = {}) {
   return new Promise((resolve) => {
     const p = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-nostdin', ...inputArgs(file, { fps: info?.sequence?.fps }), '-map', '0:v:0', '-c', 'copy', '-copyts', '-f', 'framecrc', 'pipe:1'], { windowsHide: true });
+    quietly(p);
     let tb = [1, 1], buf = '', n = 0;
     const out = { t: [], k: [], b: [], s: [] };
     let maxPts = -Infinity;
@@ -520,6 +526,7 @@ function qc(file, info, { onProgress = null } = {}) {
     if (hasA) args.push('-map', '0:a:0', '-af', 'silencedetect=n=-60dB:d=2,ebur128=peak=true');
     args.push('-f', 'null', '-');
     const p = spawn(FFMPEG, args, { windowsHide: true });
+    quietly(p);
     const findings = [];
     const summary = {};
     let err = '', outBuf = '';

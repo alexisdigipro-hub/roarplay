@@ -143,3 +143,4 @@ html[data-look="panel"] {
 [data-look="panel"] .adj #chanChips { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 860px) { [data-look="panel"] .seg.panels { gap: 4px; } [data-look="panel"] .seg.panels button { padding: 0 10px; font-size: 13px; } }
 @media (max-width: 700px) { [data-look="panel"] .seg.panels { gap: 3px; } [data-look="panel"] .seg.panels button { padding: 0 7px; font-size: 12px; } [data-look="panel"] .keys { gap: 2px; } [data-look="panel"] .keys .play { margin: 0 3px; } }
+[data-look="panel"] .adj .pop-row.sl > span { white-space: nowrap; margin-right: 6px; }

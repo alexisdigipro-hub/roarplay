@@ -188,28 +188,45 @@ const ICON = {
 };
 const X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
+// Drawn again as often as asked, only the rows that changed are touched (Alex, 29 Dec: "make it light"): with hundreds
+// of files the whole list was made anew at every file read, and the picture stuttered under it.
+function queueRow(q, i) {
+  const d = q.info?.duration ? fmtClock(q.info.duration) : '';
+  const v = q.info?.video;
+  const sub = q.bad ? t('This file cannot be played here') : [d, v ? `${v.width}×${v.height}` : q.info?.audio?.[0] ? q.info.audio[0].codec.toUpperCase() : '', fmtSize(q.size)].filter(Boolean).join(' · ');
+  return `<span class="k">${ICON[q.kind] || ICON.unknown}</span>
+      <span class="n"><b title="${esc(q.file)}">${esc(q.name)}</b><small>${esc(sub)}</small></span><button class="ib x" data-x="${i}" aria-label="Remove">${X}</button>`;
+}
+let storedQueue = [];
 function drawQueue() {
   const ol = $('#queue');
-  ol.innerHTML = queue.map((q, i) => {
-    const d = q.info?.duration ? fmtClock(q.info.duration) : '';
-    const v = q.info?.video;
-    const sub = q.bad ? t('This file cannot be played here') : [d, v ? `${v.width}×${v.height}` : q.info?.audio?.[0] ? q.info.audio[0].codec.toUpperCase() : '', fmtSize(q.size)].filter(Boolean).join(' · ');
-    return `<li data-i="${i}" class="${cur?.item === q ? 'on' : ''} ${q.bad ? 'bad' : ''}"><span class="k">${ICON[q.kind] || ICON.unknown}</span>
-      <span class="n"><b title="${esc(q.file)}">${esc(q.name)}</b><small>${esc(sub)}</small></span><button class="ib x" data-x="${i}" aria-label="Remove">${X}</button></li>`;
-  }).join('');
+  while (ol.children.length > queue.length) ol.lastElementChild.remove();
+  const more = document.createDocumentFragment();
+  queue.forEach((q, i) => {
+    let li = ol.children[i];
+    if (!li) { li = document.createElement('li'); li.dataset.i = i; more.append(li); }
+    const html = queueRow(q, i), cls = `${cur?.item === q ? 'on' : ''} ${q.bad ? 'bad' : ''}`;
+    if (li.madeOf !== html) { li.madeOf = html; li.innerHTML = html; }
+    if (li.className !== cls) li.className = cls;
+  });
+  ol.append(more);
   $('#shuffle').classList.toggle('on', S.shuffle);
+  if (storedQueue.length === queue.length && queue.every((q, i) => q === storedQueue[i])) return;
+  storedQueue = [...queue];
   store('queue', queue.map((q) => ({ file: q.file, name: q.name, kind: q.kind, size: q.size })));
 }
+let queueSoon = 0;
+const drawQueueSoon = () => { if (!queueSoon) queueSoon = setTimeout(() => { queueSoon = 0; drawQueue(); }, 150); };
 
-// each file's facts, two at a time, so the queue shows lengths and sizes
+// each file's facts, two at a time, so the queue shows lengths and sizes; one at a time, with a breath between, while something plays
 let probing = 0;
 function probeQueue() {
-  while (probing < 2) {
+  while (probing < (v.paused ? 2 : 1)) {
     const q = queue.find((x) => !x.info && !x.probing);
     if (!q) return;
     q.probing = true; probing++;
-    window.api.probe(q.file, { fps: S.seqFps }).then(({ info, plan, url, mime }) => { Object.assign(q, { info, plan, url, mime, bad: plan.mode === 'none' }); })
-      .finally(() => { probing--; drawQueue(); probeQueue(); });
+    window.api.probe(q.file, { fps: S.seqFps, quiet: true }).then(({ info, plan, url, mime }) => { if (!q.info) Object.assign(q, { info, plan, url, mime, bad: plan.mode === 'none' }); })
+      .finally(() => { probing--; drawQueueSoon(); if (v.paused) probeQueue(); else setTimeout(probeQueue, 80); });
   }
 }
 
@@ -236,6 +253,7 @@ let inPt = null, outPt = null, looping = false;
 let shownTime = 0;      // the frame on screen (requestVideoFrameCallback), else the clock
 let loadToken = 0;
 const AHEAD = 24;       // seconds made ahead of the playhead, no more
+const AHEAD_BYTES = 64 << 20, BEHIND_BYTES = 40 << 20; // and no more than this: a heavy picture (camera RAW in 4K) filled the window's own store
 // a player: its <video>, its Media Source ({ ms, parts: { video|audio: { sb, mime, token, from, pos, busy, reader } } })
 // and what it plays ({ item, info, plan, mode, track }). `main` is the one the controls drive; the compare has `B`.
 const main = { v, mse: null, cur: null, name: 'A' };
@@ -366,6 +384,11 @@ function rangeAt(sb, t, slack = 0.05) {
   } catch {}
   return null;
 }
+// how many seconds of `P` may stand ahead of the playhead and behind it, from how heavy its seconds are
+const weight = (P) => (P.secs > 0.5 ? P.bytes / P.secs : 0);
+const aheadOf = (P) => { const w = weight(P); return w ? Math.max(4, Math.min(AHEAD, AHEAD_BYTES / w)) : AHEAD; };
+const behindOf = (P) => { const w = weight(P); return w ? Math.max(12, BEHIND_BYTES / w) : Infinity; };
+const endsOf = (sb) => { try { return [...Array(sb.buffered.length)].map((_, i) => sb.buffered.end(i)); } catch { return []; } };
 const idle = (sb) => (sb.updating ? new Promise((r) => sb.addEventListener('updateend', r, { once: true })) : Promise.resolve());
 
 // one part's ffmpeg from `from` seconds, its pieces appended as they come, never more than AHEAD seconds ahead
@@ -374,7 +397,7 @@ async function feed(pl, P, from) {
   const my = ++P.token;
   const stale = () => my !== P.token || pl.mse !== m;
   try { P.reader?.cancel(); } catch {}
-  P.reader = null; P.busy = true; P.from = from; P.pos = from;
+  P.reader = null; P.busy = true; P.from = from; P.pos = from; P.bytes = 0; P.secs = 0; P.landed = false;
   await idle(P.sb);
   if (stale()) return;
   try { if (m.ms.readyState === 'open') P.sb.abort(); } catch {}
@@ -390,21 +413,27 @@ async function feed(pl, P, from) {
   try {
     for (;;) {
       // made far enough ahead, or the playhead went back before this piece: wait
-      while (!stale() && (P.pos - el.currentTime > AHEAD || el.currentTime < P.from - 1)) await sleep(200);
+      while (!stale() && (P.pos - el.currentTime > aheadOf(P) || (el.currentTime < P.from - 1 && !((rangeAt(P.sb, el.currentTime)?.[1] ?? -1) >= P.from - 0.6)))) await sleep(200);
       if (stale()) { reader.cancel(); return; }
-      const { done, value } = await reader.read().catch(() => ({ done: true }));
+      const { done, value } = await readPiece(reader);
       if (stale()) { reader.cancel(); return; }
       const d = c.info.duration || 0;
       if (done) { P.atEnd = !d || P.pos >= d - 1; break; }
-      await append(P, value, el);
+      const old = endsOf(P.sb).filter((x) => x > P.pos + 0.3); // what stood ahead before this piece
+      await append(P, value, el, stale);
+      P.bytes += value.length;
       if (stale()) { reader.cancel(); return; }
       maybeStart(pl);
-      const rg = rangeAt(P.sb, P.pos, 0.6);
-      if (!rg) continue;
+      const rg = rangeAt(P.sb, P.pos, 0.6) || (P.landed && rangeAt(P.sb, el.currentTime, 0.6)); // what is behind may have gone meanwhile
+      // nothing of this start is there yet: what stands just after it came before (a jump to a fraction of a second earlier).
+      // Taken for its own, the ffmpeg was let go at once and the film stayed stuck there, loading
+      if (!rg || (!P.landed && rg[0] > P.from + Math.max(0.1, 1.5 / (c.info.video?.fps || 25)))) continue;
+      P.landed = true;
       const was = P.pos;
       P.pos = Math.max(P.pos, rg[1]);
+      P.secs = P.pos - P.from;
       // it ran into what had come before (a jump back, then on): that is there already, so this ffmpeg stops
-      if (P.pos - was > 3) { reader.cancel(); P.atEnd = !!d && P.pos >= d - 0.3; break; }
+      if (P.pos - was > 0.3 && old.some((x) => Math.abs(x - P.pos) < 0.05)) { reader.cancel(); P.atEnd = !!d && P.pos >= d - 0.3; break; }
     }
   } catch (e) {
     if (!stale()) console.warn('feed', P.name, e);
@@ -419,14 +448,35 @@ function endIfAll(m) {
   try { if (m.ms.readyState === 'open' && !Object.values(m.parts).some((x) => x.sb.updating)) m.ms.endOfStream(); } catch {}
 }
 
-async function append(P, chunk, el) {
-  for (let tries = 0; tries < 4; tries++) {
+// what has come by now, up to a megabyte, as one piece: handing every 64 KB over by itself kept the window busy
+async function readPiece(reader) {
+  if (reader.over) return { done: true };
+  const first = await (reader.next || reader.read()).catch(() => ({ done: true }));
+  reader.next = null;
+  if (first.done) return { done: true };
+  const got = [first.value]; let n = first.value.length;
+  while (n < 1 << 20) {
+    const p = reader.read().catch(() => ({ done: true }));
+    const x = await Promise.race([p, sleep(4)]);
+    if (!x) { reader.next = p; break; }
+    if (x.done) { reader.over = true; break; }
+    got.push(x.value); n += x.value.length;
+  }
+  if (got.length === 1) return { done: false, value: first.value };
+  const value = new Uint8Array(n); let at = 0;
+  for (const g of got) { value.set(g, at); at += g.length; }
+  return { done: false, value };
+}
+
+async function append(P, chunk, el, stale) {
+  // full: let go of what is behind the playhead and wait for it to go on; a piece is never dropped (what comes after it could not be read)
+  while (!stale()) {
     await idle(P.sb);
+    if (stale()) return;
     try { P.sb.appendBuffer(chunk); await idle(P.sb); return; } catch (e) {
       if (e.name !== 'QuotaExceededError') throw e;
-      // full: let go of what is far behind and far ahead of the playhead
       const ct = el.currentTime;
-      try { if (ct - 15 > 0) { P.sb.remove(0, ct - 15); await idle(P.sb); } P.sb.remove(ct + AHEAD + 10, Infinity); await idle(P.sb); } catch {}
+      try { if (ct - 4 > 0) { P.sb.remove(0, ct - 4); await idle(P.sb); } P.sb.remove(ct + AHEAD + 10, Infinity); await idle(P.sb); } catch {}
       await sleep(300);
     }
   }
@@ -436,11 +486,15 @@ async function append(P, chunk, el) {
 function keepFed(pl) {
   if (!pl.mse || !pl.cur) return;
   const ct = pl.v.currentTime, d = pl.cur.info.duration || 0;
+  if (pl.mse.ms.readyState === 'open') endIfAll(pl.mse);
   for (const P of Object.values(pl.mse.parts)) {
     const rg = rangeAt(P.sb, ct);
+    // what is far behind goes, so hours of a heavy film never fill the memory
+    const keep = behindOf(P);
+    if (rg && pl.mse.ms.readyState === 'open' && !P.sb.updating && ct - P.sb.buffered.start(0) > keep + 5) { try { P.sb.remove(0, ct - keep); } catch {} }
     const coming = P.busy && ct >= P.from - 0.25 && ct <= P.pos + 4;
     if (!rg) { if (!coming) feed(pl, P, ct); continue; }
-    if ((!d || rg[1] < d - 0.3) && rg[1] - ct < 8 && !(P.busy && P.pos >= rg[1] - 0.6 && P.from <= rg[1] + 0.6)) feed(pl, P, rg[1]);
+    if ((!d || rg[1] < d - 0.3) && rg[1] - ct < Math.min(8, aheadOf(P) - 1) && !(P.busy && P.pos >= rg[1] - 0.6 && P.from <= rg[1] + 0.6)) feed(pl, P, rg[1]);
   }
 }
 setInterval(() => { keepFed(main); keepFed(B); }, 250);
@@ -652,45 +706,54 @@ function clockText(tm) {
   const drop = isDrop(f0, base);
   return framesToTc(tcToFrames(base, f0, drop) + Math.max(0, frameOf(tm)), f0, drop);
 }
-const EL_tc = $('#tc'), EL_done = $('#done'), EL_head = $('#head'), EL_buf = $('#buf'), EL_len = $('#len'), EL_bzTc = $('#bzTc');
+const EL_tc = $('#tc'), EL_done = $('#done'), EL_head = $('#head'), EL_buf = $('#buf'), EL_len = $('#len'), EL_bzTc = $('#bzTc'), EL_bzDone = $('#bzDone'), EL_miniDone = $('#miniDone');
 let lastClock = '';
+// a style is written only when it changes; the bars move by transform alone, so a frame of the film never lays the page out again
+const wrote = new Map();
+const put = (el, x) => { if (wrote.get(el) !== x) { wrote.set(el, x); el.style.transform = x; } };
+const fill = (el, part) => put(el, `scaleX(${part.toFixed(5)})`);
+let barW = 0;
+new ResizeObserver(([e]) => { barW = e.contentRect.width; paint(); }).observe($('#bar'));
 function paint(force) {
-  const d = duration();
-  const tm = force ?? (hasPicture() || (v.paused && !rev) ? shownTime : pos());
+  const d = duration(), body = document.body.classList;
+  const tm = force ?? ((hasPicture() && !document.hidden) || (v.paused && !rev) ? shownTime : pos());
   const text = cur ? clockText(tm) : clockText(0);
-  if (text !== lastClock) { lastClock = text; EL_tc.textContent = text; if (document.body.classList.contains('compact')) EL_bzTc.textContent = text; }
+  if (text !== lastClock) { lastClock = text; EL_tc.textContent = text; if (body.contains('compact')) EL_bzTc.textContent = text; }
   const pct = d ? Math.min(1, tm / d) : 0;
-  EL_done.style.width = `${pct * 100}%`;
-  EL_head.style.left = `${pct * 100}%`;
-  if (document.body.classList.contains('compact')) $('#bzDone').style.width = `${pct * 100}%`;
-  if (document.body.classList.contains('mini')) paintMini(tm, d, pct);
-  // what has arrived, from the playhead on
-  if (cur && d && v.buffered.length) {
-    let end = 0;
-    for (let i = 0; i < v.buffered.length; i++) end = Math.max(end, v.buffered.end(i));
-    EL_buf.style.width = `${Math.min(1, end / d) * 100}%`;
-  } else EL_buf.style.width = '0';
+  fill(EL_done, pct);
+  put(EL_head, `translateX(${(pct * barW).toFixed(1)}px)`);
+  if (body.contains('compact')) fill(EL_bzDone, pct);
+  if (body.contains('mini')) paintMini(tm, d, pct);
   // the loop and the out point
   if (cur && !v.paused && outPt != null && tm >= outPt) {
     if (looping) seek(inPt ?? 0); else { v.pause(); seek(outPt); }
   }
   paintSubs(tm);
 }
+// what has arrived, from the playhead on
+function paintBuffered() {
+  const d = duration();
+  let end = 0;
+  if (cur && d) for (let i = 0; i < v.buffered.length; i++) end = Math.max(end, v.buffered.end(i));
+  fill(EL_buf, d ? Math.min(1, end / d) : 0);
+}
 function lenText() {
   if (!cur) return '';
   const d = duration();
   return `/ ${S.clockMode === 'tc' ? clockText(d) : S.clockMode === 'frames' ? Math.round(d * fps()) : fmtTime(d)}`;
 }
-function frameLoop() {
-  if (cur && !v.paused && !hasPicture()) shownTime = pos();
-  paint();
-  requestAnimationFrame(frameLoop);
-}
-requestAnimationFrame(frameLoop);
-setInterval(() => { EL_len.textContent = lenText(); }, 500);
+/* The page draws when there is something new (Alex, 29 Dec: "light, playing with ease"): with a film, as each of its frames
+   comes on screen; with a sound, 25 times a second; else after a press and a key, and four times a second for the rest.
+   It used to draw at every refresh of the screen, 60 to 120 times a second, also with nothing open. */
+let paintAsked = 0;
+const paintSoon = () => { if (!paintAsked) paintAsked = requestAnimationFrame(() => { paintAsked = 0; paint(); }); };
+for (const ev of ['click', 'keydown', 'input', 'change']) document.addEventListener(ev, paintSoon, true);
+setInterval(() => { if (cur && !v.paused && !hasPicture()) { shownTime = pos(); if (!document.hidden) paint(); } }, 40);
+setInterval(() => { if (cur && (!v.paused || rev) && document.hidden) paint(); paintBuffered(); }, 250);
+setInterval(() => { const x = lenText(); if (EL_len.textContent !== x) EL_len.textContent = x; }, 500);
 // the exact frame on screen, so a step goes from there
 function watchFrames() {
-  v.requestVideoFrameCallback((_n, m) => { if (cur) shownTime = m.mediaTime; watchFrames(); });
+  v.requestVideoFrameCallback((_n, m) => { if (cur) { shownTime = m.mediaTime; paint(); } watchFrames(); });
 }
 watchFrames();
 v.addEventListener('timeupdate', () => { if (!hasPicture() && cur) shownTime = pos(); });
@@ -698,7 +761,18 @@ v.addEventListener('timeupdate', () => { if (!hasPicture() && cur) shownTime = p
 const bar = $('#bar');
 const barTime = (e) => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * duration(); };
 let scrubbing = false;
-bar.addEventListener('pointerdown', (e) => { if (!cur || e.target.classList.contains('mark')) return; scrubbing = true; bar.setPointerCapture(e.pointerId); if (shuttle < 0) setShuttle(0); seek(barTime(e)); });
+// dragging on the bar: the clock and the head follow the hand at once; the picture goes to where the hand is as soon as it has
+// shown the last place, and a place not made yet is asked for when the hand rests (each one is an ffmpeg of its own)
+let scrubAt = null, scrubTimer = 0;
+function scrubTo(tm) {
+  if (!cur || cur.plan.mode === 'none') return;
+  scrubAt = tm; shownTime = tm; paint(tm);
+  clearTimeout(scrubTimer);
+  const there = !main.mse || Object.values(main.mse.parts).every((P) => rangeAt(P.sb, tm, 0));
+  if (there && !v.seeking) { scrubAt = null; seek(tm); return; }
+  scrubTimer = setTimeout(() => { if (scrubAt == null) return; if (there && v.seeking) return scrubTo(scrubAt); const x = scrubAt; scrubAt = null; seek(x); }, there ? 30 : 140);
+}
+bar.addEventListener('pointerdown', (e) => { if (!cur || e.target.classList.contains('mark')) return; scrubbing = true; bar.setPointerCapture(e.pointerId); if (shuttle < 0) setShuttle(0); scrubTo(barTime(e)); });
 bar.addEventListener('pointermove', (e) => {
   if (!cur) return;
   const tm = barTime(e);
@@ -707,9 +781,10 @@ bar.addEventListener('pointermove', (e) => {
   const ch = chapterAt(tm);
   $('#tipText').textContent = clockText(tm) + (ch?.title ? ` · ${ch.title}` : '');
   tip.style.left = `${(tm / (duration() || 1)) * 100}%`;
-  if (scrubbing) seek(tm); else showThumb(tm);
+  if (scrubbing) scrubTo(tm); else showThumb(tm);
 });
-bar.addEventListener('pointerup', () => { scrubbing = false; });
+bar.addEventListener('pointerup', () => { scrubbing = false; if (scrubAt != null) { const x = scrubAt; scrubAt = null; clearTimeout(scrubTimer); seek(x); } });
+bar.addEventListener('pointercancel', () => { scrubbing = false; });
 bar.addEventListener('pointerleave', () => { $('#tip').hidden = true; });
 $('#inMark').addEventListener('click', (e) => { e.stopPropagation(); clearMarks('in'); });
 $('#outMark').addEventListener('click', (e) => { e.stopPropagation(); clearMarks('out'); });
@@ -738,24 +813,37 @@ function showThumb(tm) {
 
 // the sound's shape behind the bar
 let wave = null;
+// its bars are made once (all grey, all played); each time only the two halves are put down, and only when the line has moved
+const waveKept = { grey: document.createElement('canvas'), done: document.createElement('canvas'), key: '', of: null, at: -1 };
 function drawWave() {
   const c = $('#wave');
-  const r = c.getBoundingClientRect();
+  if (!document.body.classList.contains('audio')) return;
   const dpr = window.devicePixelRatio || 1;
-  c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr);
-  const g = c.getContext('2d');
-  g.clearRect(0, 0, c.width, c.height);
-  if (!wave?.length) return;
-  const mid = c.height / 2, w = c.width;
-  const played = duration() ? pos() / duration() : 0;
-  for (let x = 0; x < w; x += 2 * dpr) {
-    const p = wave[Math.min(wave.length - 1, Math.floor((x / w) * wave.length))];
-    const h = Math.max(1, Math.sqrt(p) * mid * 0.95);
-    g.fillStyle = x / w <= played ? (S.look === 'panel' ? '#f1f1f2' : '#ff3b30') : 'rgba(255,255,255,.28)';
-    g.fillRect(x, mid - h, dpr * 1.2, h * 2);
+  const W = Math.max(1, Math.round(c.clientWidth * dpr)), H = Math.max(1, Math.round(c.clientHeight * dpr));
+  const g = c.getContext('2d'), K = waveKept, key = `${W} ${H} ${S.look}`;
+  if (K.key !== key || K.of !== wave) {
+    K.key = key; K.of = wave; K.at = -1;
+    for (const [m, colour] of [[K.grey, 'rgba(255,255,255,.28)'], [K.done, S.look === 'panel' ? '#f1f1f2' : '#ff3b30']]) {
+      m.width = W; m.height = H;
+      if (!wave?.length) continue;
+      const o = m.getContext('2d'), mid = H / 2;
+      o.fillStyle = colour;
+      for (let x = 0; x < W; x += 2 * dpr) {
+        const h = Math.max(1, Math.sqrt(wave[Math.min(wave.length - 1, Math.floor((x / W) * wave.length))]) * mid * 0.95);
+        o.fillRect(x, mid - h, dpr * 1.2, h * 2);
+      }
+    }
+    c.width = W; c.height = H;
   }
+  const at = duration() ? Math.min(W, Math.round((pos() / duration()) * W)) : 0;
+  if (at === K.at) return;
+  K.at = at;
+  g.clearRect(0, 0, W, H);
+  if (at > 0) g.drawImage(K.done, 0, 0, at, H, 0, 0, at, H);
+  if (at < W) g.drawImage(K.grey, at, 0, W - at, H, at, 0, W - at, H);
 }
-setInterval(() => { if (document.body.classList.contains('audio') && !v.paused) drawWave(); }, 150);
+setInterval(() => { if (!v.paused && !document.hidden) drawWave(); }, 150);
+v.addEventListener('seeked', drawWave);
 window.addEventListener('resize', () => { drawWave(); placeMask(); placeLenses(); if (S.rot % 180) applyPicture(); });
 
 // ---------- Subtitles: the file's tracks, files beside it, a chosen file; drawn by the page ----------
@@ -851,7 +939,8 @@ function applyPicture() {
     fit = Math.min(W / ch, H / cw)
   }
   const tf = [`rotate(${S.rot}deg)`, `scale(${(S.flipH ? -1 : 1) * S.zoom * fit}, ${(S.flipV ? -1 : 1) * S.zoom * fit})`];
-  v.style.transform = tf.join(' ');
+  const as = tf.join(' ');
+  v.style.transform = as === 'rotate(0deg) scale(1, 1)' ? '' : as;
   v.style.filter = S.brightness !== 1 || S.contrast !== 1 || S.saturation !== 1 ? `brightness(${S.brightness}) contrast(${S.contrast}) saturate(${S.saturation})` : '';
   for (const k of ['brightness', 'contrast', 'saturation']) { const el = $('#' + k); el.value = S[k]; el.style.setProperty('--p', `${((S[k] - el.min) / (el.max - el.min)) * 100}%`); }
   $('#pictureBtn').classList.toggle('lit', S.fitMode !== 'contain' || +S.aspect !== 0 || S.zoom !== 1 || S.rot !== 0 || S.flipH || S.flipV || !!v.style.filter || !!lutCur);
@@ -1074,8 +1163,9 @@ function miniInfo() {
   $('#miniNext').disabled = !cur || queue.indexOf(cur.item) >= queue.length - 1;
 }
 function paintMini(tm, d, pct) {
-  $('#miniDone').style.width = `${pct * 100}%`;
-  if (cur) $('#miniTime').textContent = d ? `${fmtShort(tm)} / ${fmtShort(d)}` : fmtShort(tm);
+  fill(EL_miniDone, pct);
+  const text = d ? `${fmtShort(tm)} / ${fmtShort(d)}` : fmtShort(tm);
+  if (cur && $('#miniTime').textContent !== text) $('#miniTime').textContent = text;
 }
 // a small copy of the picture, a few times a second, for a film in the mini player
 function drawMiniPic() {
@@ -1200,6 +1290,7 @@ const MIRROR = { fitMode2: 'fitMode', subSize2: 'subSize' };
 const SEG_VAL = { sideTab: () => (S.side ? S.sideTab : ''), fitMode: () => S.fitMode, fitMode2: () => S.fitMode, subSize2: () => S.subSize, playQuality: () => String(S.playQuality), brawLook: () => S.brawLook, brawDecode: () => S.brawDecode, seqFps: () => String(S.seqFps), jumpSecs: () => String(S.jumpSecs), idleSecs: () => String(S.idleSecs), scopeKind: () => S.scopeKind, cmpMode: () => S.cmpMode };
 function placeLenses() {
   drawSetHead();
+  const put = [];
   for (const seg of $$('.seg')) {
     const id = seg.id;
     const val = SEG_VAL[id] ? SEG_VAL[id]() : String(S[id]);
@@ -1207,8 +1298,11 @@ function placeLenses() {
     if (!lens) { lens = document.createElement('span'); lens.className = 'lens'; seg.prepend(lens); }
     let on = null;
     for (const b of seg.querySelectorAll('button')) { b.classList.toggle('on', b.dataset.v === val); if (b.dataset.v === val) on = b; }
-    if (on && on.offsetWidth) { lens.style.left = `${on.offsetLeft}px`; lens.style.width = `${on.offsetWidth}px`; lens.hidden = false; } else lens.hidden = !on;
+    put.push([lens, on]);
   }
+  // every place is read first and written after, so the page is laid out once and not once for each choice
+  const at = put.map(([, on]) => (on ? [on.offsetLeft, on.offsetWidth] : null));
+  put.forEach(([lens, on], i) => { if (on && at[i][1]) { lens.style.left = `${at[i][0]}px`; lens.style.width = `${at[i][1]}px`; lens.hidden = false; } else lens.hidden = !on; });
   for (const [id, key] of [['speedChips', 'speed'], ['aspectChips', 'aspect'], ['zoomChips', 'zoom'], ['chanChips', 'chan']]) {
     for (const b of $(`#${id}`).querySelectorAll('button')) b.classList.toggle('on', +b.dataset.v === +S[key] || b.dataset.v === String(S[key]));
   }
@@ -1314,7 +1408,7 @@ $('#rotChips').addEventListener('click', (e) => {
 $('#chanChips').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) { S.chan = b.dataset.v; save(); applyAudio(); } });
 $('#keepPitch').addEventListener('input', (e) => { S.keepPitch = e.target.checked; v.preservesPitch = S.keepPitch; save(); });
 $('#resume').addEventListener('input', (e) => { S.resume = e.target.checked; save(); });
-function showSideTab() { for (const [tab, id] of [['queue', 'queueBox'], ['info', 'infoBox'], ['adjust', 'adjustBox'], ['scopes', 'scopesBox'], ['notes', 'notesBox']]) $('#' + id).hidden = S.sideTab !== tab; if (S.sideTab === 'scopes') { drawGop(); drawScopeNow(); } if (S.sideTab === 'adjust') { drawDevices(); placeLenses(); } }
+function showSideTab() { for (const [tab, id] of [['queue', 'queueBox'], ['info', 'infoBox'], ['adjust', 'adjustBox'], ['scopes', 'scopesBox'], ['notes', 'notesBox']]) $('#' + id).hidden = S.sideTab !== tab; if (S.sideTab === 'scopes') { drawGop(); drawScopeNow(); paintLufs(); } if (S.sideTab === 'adjust') { drawDevices(); placeLenses(); } }
 function showSide() { setBody('no-side', !S.side); setTimeout(() => { drawWave(); placeLenses(); placeMask(); fitWindow(false); }, 0); }
 
 // the popovers: one at a time; a click outside closes
@@ -1577,16 +1671,41 @@ $('#settings').addEventListener('click', (e) => { if (e.target.id === 'settings'
 
 // --- the sound's meters (sample peak per channel) and loudness (EBU R128, in src/lufs-worklet.js)
 let tap = null; // { analysers: [], data, worklet }
-const lufs = { m: [], s: [], all: [], peak: -Infinity, gateBlocks: [] };
+const lufs = { m: [], s: [], n: 0, peak: -Infinity, blocks: null, shorts: null };
+// the whole's loudness is kept as counts in steps of 0.02 LU (each with its power), so an hour of a film costs what its first minute does:
+// it used to go through every block since the start, ten times a second, and the picture stuttered more the longer it played
+const LU_FROM = -70, LU_STEP = 0.02, LU_N = 4500;
+const luHist = () => ({ n: new Uint32Array(LU_N), p: new Float64Array(LU_N) });
+const luOf = (p) => (p > 0 ? -0.691 + 10 * Math.log10(p) : -Infinity);
+const luAdd = (h, p) => { const l = luOf(p); if (l > LU_FROM) { const i = Math.min(LU_N - 1, Math.floor((l - LU_FROM) / LU_STEP)); h.n[i]++; h.p[i] += p; } };
+const luMean = (h, above) => { let n = 0, p = 0; for (let i = Math.max(0, Math.floor((above - LU_FROM) / LU_STEP)); i < LU_N; i++) if (h.n[i]) { n += h.n[i]; p += h.p[i]; } return n ? luOf(p / n) : -Infinity; };
+function luRange(h) {
+  const from = Math.max(0, Math.floor((luMean(h, LU_FROM) - 20 - LU_FROM) / LU_STEP));
+  let n = 0; for (let i = from; i < LU_N; i++) n += h.n[i];
+  if (!isFinite(n) || n < 2) return 0;
+  const nth = (k) => { let c = 0; for (let i = from; i < LU_N; i++) { c += h.n[i]; if (c > k) return i; } return LU_N - 1; };
+  return (nth(Math.floor(0.95 * (n - 1))) - nth(Math.floor(0.1 * (n - 1)))) * LU_STEP;
+}
+const avg = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+function lufsAdd(power) {
+  lufs.blocks ||= luHist(); lufs.shorts ||= luHist();
+  lufs.m.push(power); if (lufs.m.length > 4) lufs.m.shift();
+  lufs.s.push(power); if (lufs.s.length > 30) lufs.s.shift();
+  lufs.n++;
+  // integrated: 400 ms blocks over the whole; the range: a 3 s block every second
+  if (lufs.n >= 4) luAdd(lufs.blocks, avg(lufs.m));
+  if (lufs.n >= 30 && (lufs.n - 30) % 10 === 0) luAdd(lufs.shorts, avg(lufs.s));
+}
+// the scopes are on screen: only then are they drawn and the sound's meters read
+const scopesOn = () => S.side && S.sideTab === 'scopes' && !document.hidden && !document.body.classList.contains('mini') && !document.body.classList.contains('compact');
 async function tapAudio() {
   if (!audio || tap) return;
   const { ctx, src, N } = audio;
   const splitter = ctx.createChannelSplitter(N);
-  src.connect(splitter);
   const analysers = [];
   const sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
   for (let c = 0; c < N; c++) { const a = ctx.createAnalyser(); a.fftSize = 1024; splitter.connect(a, c); a.connect(sink); analysers.push(a); }
-  tap = { analysers, data: new Float32Array(1024), worklet: null };
+  tap = { analysers, splitter, on: false, data: new Float32Array(1024), worklet: null };
   try {
     await ctx.audioWorklet.addModule('lufs-worklet.js');
     const node = new AudioWorkletNode(ctx, 'lufs', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers' });
@@ -1599,33 +1718,18 @@ async function tapAudio() {
 // a 100 ms block from the worklet: mean square per channel (K-weighted) and sample peaks
 function onLufsBlock({ ms, peak }) {
   if (v.paused) return;
-  const power = ms.reduce((a, b) => a + b, 0);
-  lufs.m.push(power); if (lufs.m.length > 4) lufs.m.shift();
-  lufs.s.push(power); if (lufs.s.length > 30) lufs.s.shift();
-  lufs.all.push(power); if (lufs.all.length > 36000) lufs.all.shift();
-  lufs.peak = Math.max(lufs.peak, ...peak.map((x) => 20 * Math.log10(x || 1e-9)));
-  const L = (arr) => { const p = arr.reduce((a, b) => a + b, 0) / (arr.length || 1); return p > 0 ? -0.691 + 10 * Math.log10(p) : -Infinity; };
-  const M = L(lufs.m), Sv = L(lufs.s);
-  // integrated: 400 ms blocks over the whole, gated at −70 LUFS and then 10 LU under the ungated mean
-  let I = -Infinity, LRA = 0;
-  if (lufs.all.length >= 4) {
-    const blocks = [];
-    for (let i = 3; i < lufs.all.length; i++) { const p = (lufs.all[i] + lufs.all[i - 1] + lufs.all[i - 2] + lufs.all[i - 3]) / 4; if (p > 0) blocks.push(-0.691 + 10 * Math.log10(p)); }
-    const abs = blocks.filter((x) => x > -70);
-    if (abs.length) {
-      const mean = (xs) => -0.691 + 10 * Math.log10(xs.reduce((a, x) => a + Math.pow(10, (x + 0.691) / 10), 0) / xs.length);
-      const rel = mean(abs) - 10;
-      const kept = abs.filter((x) => x > rel);
-      if (kept.length) I = mean(kept);
-      // the range: the 3 s blocks between the 10th and the 95th percentile, gated at −20 under the mean
-      const shorts = []; for (let i = 29; i < lufs.all.length; i += 10) { let p = 0; for (let j = i - 29; j <= i; j++) p += lufs.all[j]; p /= 30; if (p > 0) shorts.push(-0.691 + 10 * Math.log10(p)); }
-      const sa = shorts.filter((x) => x > -70); if (sa.length > 1) { const r = mean(sa) - 20; const g = sa.filter((x) => x > r).sort((a, b) => a - b); if (g.length > 1) LRA = g[Math.floor(0.95 * (g.length - 1))] - g[Math.floor(0.1 * (g.length - 1))]; }
-    }
-  }
-  const f = (x) => (isFinite(x) && x > -90 ? x.toFixed(1) : '−∞');
-  $('#lufsM').textContent = f(M); $('#lufsS').textContent = f(Sv); $('#lufsI').textContent = f(I); $('#lufsR').textContent = LRA.toFixed(1); $('#lufsP').textContent = f(lufs.peak);
+  lufsAdd(ms.reduce((a, b) => a + b, 0));
+  for (const x of peak) { const db = 20 * Math.log10(x || 1e-9); if (db > lufs.peak) lufs.peak = db; }
+  if (scopesOn()) paintLufs(lufs.n % 5 === 0);
 }
-function resetLufs() { lufs.m = []; lufs.s = []; lufs.all = []; lufs.peak = -Infinity; for (const id of ['lufsM', 'lufsS', 'lufsI', 'lufsP']) $('#' + id).textContent = '−∞'; $('#lufsR').textContent = '0'; }
+function paintLufs(whole = true) {
+  const f = (x) => (isFinite(x) && x > -90 ? x.toFixed(1) : '−∞');
+  $('#lufsM').textContent = f(luOf(avg(lufs.m))); $('#lufsS').textContent = f(luOf(avg(lufs.s))); $('#lufsP').textContent = f(lufs.peak);
+  if (!whole || !lufs.blocks) return;
+  // the gate: −70 LUFS, then 10 LU under the ungated mean
+  $('#lufsI').textContent = f(luMean(lufs.blocks, luMean(lufs.blocks, LU_FROM) - 10)); $('#lufsR').textContent = luRange(lufs.shorts).toFixed(1);
+}
+function resetLufs() { lufs.m = []; lufs.s = []; lufs.n = 0; lufs.blocks = lufs.shorts = null; lufs.peak = -Infinity; for (const id of ['lufsM', 'lufsS', 'lufsI', 'lufsP']) $('#' + id).textContent = '−∞'; $('#lufsR').textContent = '0'; }
 $('#lufsReset').addEventListener('click', resetLufs);
 const CH_NAMES = ['L', 'R', 'C', 'LFE', 'Ls', 'Rs'];
 const peakHold = [];
@@ -1635,7 +1739,9 @@ function drawMeters() {
   $('#meters').innerHTML = [...Array(n)].map((_, c) => `<div class="meter" data-c="${c}"><small>${n === 1 ? 'M' : CH_NAMES[c]}</small><div class="bar"><div class="lvl"></div><div class="pk"></div></div><b>−∞</b></div>`).join('');
 }
 function paintMeters() {
-  if (!tap || !cur || $('#scopesBox').hidden) return;
+  const on = !!cur && scopesOn();
+  if (tap && tap.on !== on) { tap.on = on; if (on) audio.src.connect(tap.splitter); else audio.src.disconnect(tap.splitter); }
+  if (!tap || !on) return;
   const rows = $$('#meters .meter');
   for (const row of rows) {
     const c = +row.dataset.c;
@@ -1645,7 +1751,7 @@ function paintMeters() {
     const db = 20 * Math.log10(peak || 1e-6);
     const pct = Math.max(0, Math.min(100, (db + 60) / 60 * 100));
     peakHold[c] = Math.max(pct, (peakHold[c] || 0) - 0.6);
-    row.querySelector('.lvl').style.width = `${pct}%`;
+    row.querySelector('.lvl').style.transform = `scaleX(${(pct / 100).toFixed(3)})`;
     row.querySelector('.pk').style.left = `${peakHold[c]}%`;
     row.querySelector('b').textContent = db > -60 ? db.toFixed(1) : '−∞';
     row.classList.toggle('clip', db > -0.3);
@@ -1654,27 +1760,28 @@ function paintMeters() {
 
 // --- the picture's scopes, from a small copy of the frame on screen
 const scopeSrc = document.createElement('canvas'); scopeSrc.width = 192; scopeSrc.height = 108;
-let scopeBusy = false;
+let scopeBusy = false, scopeAt = -1, scopeImg = null;
 function drawScopeNow() {
-  if ($('#scopesBox').hidden || S.scopeKind === 'off' || !cur || !hasPicture() || !v.videoWidth) return;
-  const g = scopeSrc.getContext('2d', { willReadFrequently: true });
+  if (!scopesOn() || S.scopeKind === 'off' || !cur || !hasPicture() || !v.videoWidth) return;
+  const g = scopeSrc.getContext('2d', { willReadFrequently: false }); // the graphics card makes the small copy; only that comes back
   try { g.drawImage(v, 0, 0, scopeSrc.width, scopeSrc.height); } catch { return; }
   const px = g.getImageData(0, 0, scopeSrc.width, scopeSrc.height).data;
   const c = $('#scope'); const W = c.width, H = c.height; const o = c.getContext('2d');
   o.fillStyle = '#0b0c0f'; o.fillRect(0, 0, W, H);
   const sw = scopeSrc.width, sh = scopeSrc.height;
   if (S.scopeKind === 'waveform' || S.scopeKind === 'parade') {
-    const img = o.createImageData(W, H); const d = img.data;
+    if (scopeImg?.width === W && scopeImg.height === H) scopeImg.data.fill(0); else scopeImg = o.createImageData(W, H);
+    const img = scopeImg, d = img.data;
     const cols = S.scopeKind === 'parade' ? 3 : 1;
-    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
-      const i = (y * sw + x) * 4; const r = px[i], gg = px[i + 1], b = px[i + 2];
-      const vals = cols === 1 ? [0.2126 * r + 0.7152 * gg + 0.0722 * b] : [r, gg, b];
-      for (let k = 0; k < cols; k++) {
-        const X = Math.floor((x / sw) * (W / cols) + k * (W / cols)); const Y = H - 1 - Math.floor((vals[k] / 255) * (H - 1));
-        const j = (Y * W + X) * 4;
-        if (cols === 1) { d[j] = Math.min(255, d[j] + 40); d[j + 1] = Math.min(255, d[j + 1] + 70); d[j + 2] = Math.min(255, d[j + 2] + 40); }
-        else { d[j + k] = Math.min(255, d[j + k] + 60); }
-        d[j + 3] = 255;
+    const wide = W / cols;
+    for (let y = 0, i = 0; y < sh; y++) for (let x = 0; x < sw; x++, i += 4) {
+      const X = Math.floor((x / sw) * wide);
+      if (cols === 1) {
+        const j = ((H - 1 - Math.floor(((0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255) * (H - 1))) * W + X) * 4;
+        d[j] += 40; d[j + 1] += 70; d[j + 2] += 40; d[j + 3] = 255; // a clamped array: it stops at 255 by itself
+      } else for (let k = 0; k < 3; k++) {
+        const j = ((H - 1 - Math.floor((px[i + k] / 255) * (H - 1))) * W + Math.floor(X + k * wide)) * 4;
+        d[j + k] += 60; d[j + 3] = 255;
       }
     }
     o.putImageData(img, 0, 0);
@@ -1682,7 +1789,8 @@ function drawScopeNow() {
     for (const lvl of [0, 0.25, 0.5, 0.75, 1]) { const y = Math.round(H - 1 - lvl * (H - 1)) + 0.5; o.beginPath(); o.moveTo(0, y); o.lineTo(W, y); o.stroke(); }
     o.fillStyle = 'rgba(255,255,255,.5)'; o.font = '9px ui-monospace, Menlo, monospace'; o.fillText('100', 3, 10); o.fillText('0', 3, H - 3);
   } else if (S.scopeKind === 'vector') {
-    const img = o.createImageData(W, H); const d = img.data; const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 4;
+    if (scopeImg?.width === W && scopeImg.height === H) scopeImg.data.fill(0); else scopeImg = o.createImageData(W, H);
+    const img = scopeImg, d = img.data; const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 4;
     for (let i = 0; i < px.length; i += 4) {
       const r = px[i] / 255, gg = px[i + 1] / 255, b = px[i + 2] / 255;
       const cb = -0.1146 * r - 0.3854 * gg + 0.5 * b, cr = 0.5 * r - 0.4542 * gg - 0.0458 * b;
@@ -1707,7 +1815,10 @@ function drawScopeNow() {
     o.globalCompositeOperation = 'source-over';
   }
 }
-setInterval(() => { if (!v.paused || scopeBusy === false) { drawScopeNow(); scopeBusy = true; } paintMeters(); }, 100);
+setInterval(() => {
+  if (scopesOn() && (scopeBusy === false || (!v.paused && shownTime !== scopeAt))) { scopeAt = shownTime; drawScopeNow(); scopeBusy = true; }
+  paintMeters();
+}, 100);
 v.addEventListener('seeked', () => { scopeBusy = false; });
 
 // --- the GOP strip, the bitrate and the keyframes on the bar, from the packets read once
@@ -1749,13 +1860,22 @@ function drawGop() {
   o.fillStyle = '#fff'; o.fillRect(W / 2 - 1, 0, 2, H);
   // the bitrate over the whole file, one bar a second
   const d = duration() || pk.t[pk.t.length - 1] || 1;
+  // the bars are made once for each file; while it plays only the line over them moves
+  if (rateOf !== pk) { rateOf = pk; drawRate(pk, d, b.width, b.height); }
+  ob.drawImage(ratePic, 0, 0);
+  ob.fillStyle = '#ff3b30'; ob.fillRect((shownTime / d) * b.width - 1, 0, 2, b.height);
+}
+let rateOf = null;
+const ratePic = document.createElement('canvas');
+function drawRate(pk, d, W, H) {
+  ratePic.width = W; ratePic.height = H;
+  const ob = ratePic.getContext('2d'), b = ratePic;
   const bins = Math.min(b.width, Math.ceil(d));
   const kb = new Float64Array(bins);
   for (let i = 0; i < pk.t.length; i++) { const k = Math.min(bins - 1, Math.floor((pk.t[i] / d) * bins)); kb[k] += pk.s[i] * 8 / 1000 / (d / bins); }
   const max = Math.max(...kb) || 1;
   ob.fillStyle = 'rgba(255,255,255,.45)';
   for (let k = 0; k < bins; k++) { const h = (kb[k] / max) * (b.height - 12); ob.fillRect((k / bins) * b.width, b.height - h, Math.max(1, b.width / bins), h); }
-  ob.fillStyle = '#ff3b30'; ob.fillRect((shownTime / d) * b.width - 1, 0, 2, b.height);
   ob.fillStyle = 'rgba(255,255,255,.6)'; ob.font = '9px ui-monospace, Menlo, monospace'; ob.fillText(`${(max / 1000).toFixed(1)} Mb/s`, 3, 10);
 }
 function lowerBound(arr, x) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < x) lo = m + 1; else hi = m; } return lo; }
@@ -1771,8 +1891,8 @@ function drawKeyTicks() {
 }
 $('#keyTicks').addEventListener('input', (e) => { S.keyTicks = e.target.checked; save(); drawKeyTicks(); });
 $('#keyTicks').checked = S.keyTicks;
-setInterval(() => { if (!$('#scopesBox').hidden && packetsOf && !v.paused) drawGop(); }, 200);
-v.addEventListener('seeked', () => { if (!$('#scopesBox').hidden) drawGop(); });
+setInterval(() => { if (packetsOf && !v.paused && scopesOn()) drawGop(); }, 200);
+v.addEventListener('seeked', () => { if (scopesOn()) drawGop(); });
 
 // --- the QC report: ffmpeg's checks on the whole file, with the loudness, and what the packets say
 let qcOf = null, qcRunning = false;
@@ -1978,12 +2098,14 @@ function syncB(hard = false) {
   if (!B.cur) return;
   const want = Math.max(0, pos() + B.offset);
   // while B is still on its way to a frame it is left to arrive: asked again every time, a heavy file never showed one
-  if (hard || (!B.v.seeking && Math.abs(B.v.currentTime - want) > 0.06)) {
+  const off = want - B.v.currentTime, playing = !v.paused && !B.v.paused;
+  if (hard || (!B.v.seeking && Math.abs(off) > (playing ? 0.5 : 0.06))) {
     B.v.currentTime = want;
     if (B.mse) for (const P of Object.values(B.mse.parts)) if (!rangeAt(P.sb, want, 0)) feed(B, P, want);
   }
   if (!v.paused && B.v.paused) B.v.play().catch(() => {}); else if (v.paused && !B.v.paused) B.v.pause();
-  B.v.playbackRate = v.playbackRate;
+  // a small drift is caught up by playing a touch faster or slower: a jump every time made it stutter
+  B.v.playbackRate = v.playbackRate * (playing && !hard && Math.abs(off) > 0.02 && Math.abs(off) <= 0.5 ? 1 + Math.max(-0.15, Math.min(0.15, off)) : 1);
 }
 setInterval(() => { if (B.cur) syncB(false); }, 300);
 v.addEventListener('play', () => syncB(true)); v.addEventListener('pause', () => syncB(true));
@@ -2028,6 +2150,5 @@ drawFacts();
 // the queue from last time, not playing by itself
 queue = S.keepQueue ? fetchStore('queue', []).filter((q) => q && q.file) : [];
 if (queue.length) { drawQueue(); probeQueue(); }
-window.addEventListener('resize', placeLenses);
 if (S.lutFile) window.api.readLut(S.lutFile).then((r) => { if (r.lut) setLut(r); });
 drawMeters(); drawNotes();

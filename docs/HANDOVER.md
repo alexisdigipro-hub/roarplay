@@ -1,6 +1,15 @@
-# RoarPlay · where we stopped (28 Dec 2026)
+# RoarPlay · where we stopped (29 Dec 2026)
 
 Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Greek, friendly and concrete, no em dashes.
+
+## 0.9.0 (29 Dec 2026, built, not released: waits for Alex's yes)
+- The EditPanel look (Settings > General > Look), after the plugin's panel.
+- Much lighter. Measured in Electron on Linux without a graphics card, 0.8.0 against 0.9.0: screen refreshes while playing 21 -> 60 a
+  second, film frames dropped in 6 s 43 -> 0; scrolling the list while 400 files are read 15 -> 60; ffmpegs started by one drag on
+  the bar 82 -> 0 to 2; a stand-in 4K camera RAW clip played 2.5 s -> 7.9 s of 10, the app's own process 84% -> 2%.
+- Found and fixed on the way: a jump to a fraction of a second before what had come could stay loading for ever; a piece of a
+  heavy film was dropped when the window's store was full; the end of a film could be missed.
+- Not seen on a real Mac or Windows. After a release: one BRAW, one R3D, one ProRes on Alex's Mac.
 
 ## 0.8.0 (28 Dec 2026, from the service's proposals; Alex: "fix them all")
 - One row under the picture: clock, keys, then loop, speed, subtitles, turn, (Slow motion, RAW size), save frame, sound,

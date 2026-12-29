@@ -95,6 +95,7 @@ these is happening.
 - **Open with RoarPlay** (Settings): turn on groups of kinds (common video, camera and broadcast, music, studio sound…)
   or single kinds, press Apply once. RoarPlay asks the Mac first for the general kinds (two confirmations), then only for
   what is still missing, and shows which kinds already open with it. On Windows the system's Default apps page opens.
+- **Two looks** (0.9.0, Settings > General > Look): Graphite, and EditPanel, after the EditPanel plugin.
 - **Settings** (since 0.6.0 laid out as RoarMail's): the pages in two groups on the left (The app: General, Window, Open
   with RoarPlay, Keys; Playing: Playing, Picture, Sound, Subtitles, Saved frames), each with a line icon and, for some, its
   current value, the chosen one lit from inside; the page's big title and the round close on the right; every page in
