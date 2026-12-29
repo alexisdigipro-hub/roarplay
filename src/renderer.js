@@ -5,7 +5,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 
 // ---------- Settings, kept on this computer ----------
 const DEFAULTS = {
-  lang: 'en', autoUpdate: true, atEnd: 'next', clockMode: 'tc', volume: 1, muted: false, side: false, sideTab: 'queue', loop: false, mini: false,
+  lang: 'en', look: 'graphite', autoUpdate: true, atEnd: 'next', clockMode: 'tc', volume: 1, muted: false, side: false, sideTab: 'queue', checkTab: 'info', loop: false, mini: false,
   speed: 1, keepPitch: true, subSize: 'm', subDelay: 0, subOn: true,
   fitMode: 'contain', aspect: 0, zoom: 1, rot: 0, flipH: false, flipV: false, brightness: 1, contrast: 1, saturation: 1, followPic: true, onTop: false,
   playQuality: 1080, rawRes: 'auto', brawLook: '709', brawDecode: 'gpu', seqFps: 24, resume: true, snapFormat: 'png', snapWhere: 'beside', snapDir: '',
@@ -20,6 +20,9 @@ let compactBefore = null;
 let S = { ...DEFAULTS };
 try { S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings') || '{}') }; } catch {}
 delete S.sideStart;
+// the look (Settings > General): graphite is styles.css alone, panel adds theme-panel.css; the canvases take their colour from here
+function applyLook() { document.documentElement.dataset.look = S.look; window.api.look(S.look).catch(() => {}); }
+applyLook();
 const save = () => { try { localStorage.setItem('settings', JSON.stringify(compactBefore ? { ...S, side: compactBefore.side } : S)); } catch {} };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const fetchStore = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -27,15 +30,14 @@ const fetchStore = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) 
 // ---------- Words: English is the key, Greek the choice (as in the other Roar apps) ----------
 const EL = {
   'Save frame': 'Καρέ', 'Previous file': 'Προηγούμενο αρχείο', 'Next file': 'Επόμενο αρχείο', 'Mini player': 'Μίνι player', 'Drop a file here to play': 'Ρίξε ένα αρχείο εδώ',
-  'Mini player: one small line at the edge of the screen (Cmd/Ctrl+Shift+M)': 'Μίνι player: μια μικρή γραμμή στην άκρη της οθόνης (Cmd/Ctrl+Shift+M)',
   'Back to the full window (Cmd/Ctrl+Shift+M)': 'Πίσω στο κανονικό παράθυρο (Cmd/Ctrl+Shift+M)',
   'Slow motion': 'Slow motion', 'Slow motion: the picture plays faster, the sound as it is, so they meet': 'Slow motion: η εικόνα παίζει πιο γρήγορα, ο ήχος όπως είναι, για να συμπέσουν',
   'The picture at its own speed': 'Η εικόνα στη δική της ταχύτητα', 'The picture ×{k}, the sound as recorded': 'Η εικόνα ×{k}, ο ήχος όπως γράφτηκε',
   'Shot in slow motion: the picture is {r}× longer than its sound. Slow motion makes them meet.': 'Γυρισμένο slow motion: η εικόνα είναι {r}× μεγαλύτερη από τον ήχο. Το Slow motion τα κάνει να συμπέσουν.',
+  'Look': 'Εμφάνιση', 'The look of the app': 'Το στυλ της εφαρμογής',
   'The app': 'Η εφαρμογή', 'The window': 'Το παράθυρο', 'While it plays': 'Όσο παίζει', 'The small bezel': 'Το μικρό bezel', 'Camera RAW': 'Camera RAW',
-  'RoarPlay opens as you left it: the window, the side and its tab, the sound, the speed.': 'Το RoarPlay ανοίγει όπως το άφησες: το παράθυρο, η πλευρά και η καρτέλα της, ο ήχος, η ταχύτητα.',
-  'Turn the picture 90°': 'Γύρνα την εικόνα 90°', 'Camera RAW: Auto, Full, Half or Low resolution while it plays': 'Camera RAW: αυτόματη, πλήρης, μισή ή χαμηλή ανάλυση ενώ παίζει', 'Auto': 'Auto', 'Blackmagic RAW is decoded by': 'Το Blackmagic RAW αποκωδικοποιείται από', 'The graphics chip (Metal), as DaVinci Resolve does, or the processor. If a clip stutters, try the other.': 'Την κάρτα γραφικών (Metal), όπως το DaVinci Resolve, ή τον επεξεργαστή. Αν ένα κλιπ κολλάει, δοκίμασε το άλλο.', 'Graphics': 'Κάρτα γραφικών', 'Processor': 'Επεξεργαστής', 'Full': 'Full', 'Half': 'Half', 'Low': 'Low',
-  'Restart to update': 'Επανεκκίνηση για ενημέρωση', 'Open': 'Άνοιγμα', 'Queue and info': 'Λίστα και πληροφορίες', 'Settings': 'Ρυθμίσεις',
+  'Turn the picture 90°': 'Γύρνα την εικόνα 90°', 'Camera RAW: Auto, Full, Half or Low resolution while it plays': 'Camera RAW: αυτόματη, πλήρης, μισή ή χαμηλή ανάλυση ενώ παίζει', 'Auto': 'Auto', 'Blackmagic RAW is decoded by': 'Το Blackmagic RAW αποκωδικοποιείται από', 'Graphics': 'Κάρτα γραφικών', 'Processor': 'Επεξεργαστής', 'Full': 'Full', 'Half': 'Half', 'Low': 'Low',
+  'Restart to update': 'Επανεκκίνηση για ενημέρωση', 'Open': 'Άνοιγμα', 'Settings': 'Ρυθμίσεις',
   'Open a web address (Cmd/Ctrl+U)': 'Άνοιγμα διεύθυνσης web (Cmd/Ctrl+U)', 'Open a web address': 'Άνοιγμα διεύθυνσης web',
   'A direct link to a video or sound file (http or https). Pages like YouTube are not links to files: RoarGrab saves those.': 'Ένας άμεσος σύνδεσμος σε αρχείο βίντεο ή ήχου (http ή https). Σελίδες όπως το YouTube δεν είναι σύνδεσμοι αρχείων: αυτές τις κατεβάζει το RoarGrab.',
   'Plays <b>everything</b>.': 'Παίζει <b>τα πάντα</b>.',
@@ -45,28 +47,27 @@ const EL = {
   'In: click to clear': 'In: κλικ για να καθαρίσει', 'Out: click to clear': 'Out: κλικ για να καθαρίσει',
   'One frame back (Left arrow)': 'Ένα καρέ πίσω (αριστερό βέλος)', 'One frame forward (Right arrow)': 'Ένα καρέ μπροστά (δεξί βέλος)',
   'Back, faster each press (J)': 'Πίσω, πιο γρήγορα σε κάθε πάτημα (J)', 'Forward, faster each press (L)': 'Μπροστά, πιο γρήγορα σε κάθε πάτημα (L)',
-  'Play or pause (Space)': 'Παίξε ή σταμάτα (Space)', 'Loop (Cmd/Ctrl+L)': 'Επανάληψη (Cmd/Ctrl+L)', 'Save this frame as a picture (Cmd/Ctrl+Shift+S)': 'Αποθήκευση του καρέ σε εικόνα (Cmd/Ctrl+Shift+S)',
-  'Sound on or off (M)': 'Ήχος ναι ή όχι (M)', 'Volume': 'Ένταση', 'Full screen (F)': 'Πλήρης οθόνη (F)', 'Speed': 'Ταχύτητα', 'Subtitles (S)': 'Υπότιτλοι (S)', 'Subtitles': 'Υπότιτλοι',
-  'Picture: frame, aspect, look': 'Εικόνα: κάδρο, αναλογία, εμφάνιση', 'Picture': 'Εικόνα', 'Sound: tracks, equalizer, output': 'Ήχος: κανάλια, equalizer, έξοδος', 'Sound': 'Ήχος',
-  'Picture in picture (P)': 'Εικόνα μέσα σε εικόνα (P)', 'Small bezel: only the picture (B)': 'Μικρό bezel: μόνο η εικόνα (B)', 'Back to the full window (B)': 'Πίσω στο κανονικό παράθυρο (B)', 'Always on top': 'Πάντα μπροστά',
+  'Play or pause (Space)': 'Παίξε ή σταμάτα (Space)', 'Save this frame as a picture (Cmd/Ctrl+Shift+S)': 'Αποθήκευση του καρέ σε εικόνα (Cmd/Ctrl+Shift+S)',
+  'Sound on or off (M)': 'Ήχος ναι ή όχι (M)', 'Volume': 'Ένταση', 'Full screen (F)': 'Πλήρης οθόνη (F)', 'Speed': 'Ταχύτητα', 'Subtitles': 'Υπότιτλοι',
+ 'Picture': 'Εικόνα', 'Sound': 'Ήχος',
+ 'Back to the full window (B)': 'Πίσω στο κανονικό παράθυρο (B)', 'Always on top': 'Πάντα μπροστά',
   'Keep the voices\' pitch': 'Οι φωνές κρατούν τον τόνο τους', 'Subtitle file…': 'Αρχείο υποτίτλων…', 'Size': 'Μέγεθος', 'Small': 'Μικρό', 'Normal': 'Κανονικό', 'Large': 'Μεγάλο', 'Delay': 'Καθυστέρηση',
   'Off': 'Όχι', 'None in the file or beside it.': 'Κανένας στο αρχείο ή δίπλα του.', 'in the file': 'στο αρχείο', 'bitmap, cannot be shown': 'εικόνα, δεν δείχνεται', 'Could not read the subtitles': 'Δεν διαβάστηκαν οι υπότιτλοι',
   'Frame': 'Κάδρο', 'Fit': 'Ολόκληρο', 'Fill': 'Γέμισμα', 'Aspect': 'Αναλογία', 'Zoom': 'Ζουμ', 'Turn': 'Στροφή', 'Mirror': 'Καθρέφτης', 'Upside down': 'Ανάποδα',
   'Brightness': 'Φωτεινότητα', 'Contrast': 'Αντίθεση', 'Saturation': 'Κορεσμός', 'Reset the picture': 'Επαναφορά εικόνας', 'Window takes the picture\'s shape': 'Το παράθυρο παίρνει το σχήμα της εικόνας',
-  'On opening, and when you resize it.': 'Στο άνοιγμα, και όταν το μεγαλώνεις ή το μικραίνεις.', 'Stays over the other windows.': 'Μένει πάνω από τα άλλα παράθυρα.',
+ 'Stays over the other windows.': 'Μένει πάνω από τα άλλα παράθυρα.',
   'Hear': 'Ακούς', 'Stereo': 'Στέρεο', 'Left': 'Αριστερό', 'Right': 'Δεξί', 'Mono': 'Μονό', 'Swapped': 'Ανάποδα', 'Output': 'Έξοδος', 'Equalizer': 'Equalizer', 'Flat': 'Επίπεδο', 'Voice': 'Φωνή', 'Bass': 'Μπάσα', 'Bright': 'Φωτεινό',
   'System default': 'Του συστήματος', 'Sound track {n}': 'Κανάλι ήχου {n}',
   'Queue': 'Λίστα', 'Info': 'Πληροφορίες', 'Drop files or folders to line them up.': 'Ρίξε αρχεία ή φακέλους για να μπουν στη σειρά.', 'Add': 'Προσθήκη', 'Clear': 'Καθαρισμός', 'Shuffle': 'Τυχαία σειρά', 'Save the list as M3U': 'Αποθήκευση της λίστας σε M3U',
   'Copy all': 'Αντιγραφή όλων', 'Show in the folder': 'Εμφάνιση στον φάκελο', 'Copied': 'Αντιγράφηκε',
-  'Language': 'Γλώσσα', 'The words of the app': 'Οι λέξεις της εφαρμογής', 'Playing': 'Αναπαραγωγή', 'When a file ends': 'Όταν τελειώνει ένα αρχείο',
+  'Language': 'Γλώσσα', 'The words of the app': 'Οι λέξεις της εφαρμογής', 'Playing': 'Παίξιμο', 'When a file ends': 'Όταν τελειώνει ένα αρχείο',
   'Stop': 'Σταματά', 'Next': 'Επόμενο', 'Repeat': 'Ξανά', 'The clock shows': 'Το ρολόι δείχνει', 'Timecode': 'Timecode', 'Time': 'Χρόνο', 'Frames': 'Καρέ',
-  'Picture made on the fly': 'Εικόνα που φτιάχνεται επιτόπου', 'ProRes, DNxHR, MXF and the rest are made H.264 while they play. 1080p is smooth on every computer; Full keeps the size and asks much more of it.': 'ProRes, DNxHR, MXF και τα υπόλοιπα γίνονται H.264 την ώρα που παίζουν. Το 1080p είναι ομαλό σε κάθε υπολογιστή· το Full κρατά το μέγεθος και του ζητά πολύ περισσότερα.',
-  'Full': 'Πλήρες', 'Blackmagic RAW colour': 'Χρώμα Blackmagic RAW', 'Rec.709 shows the clip as a finished picture; the camera\'s LUT is the one it recorded into the clip; As shot keeps the camera\'s setting (Film is flat, for grading).': 'Το Rec.709 δείχνει το κλιπ σαν τελειωμένη εικόνα· το LUT της κάμερας είναι αυτό που έγραψε μέσα στο κλιπ· το Όπως τραβήχτηκε κρατά τη ρύθμιση της κάμερας (το Film είναι επίπεδο, για grading).', 'Camera LUT': 'LUT κάμερας', 'As shot': 'Όπως τραβήχτηκε', 'Image sequences play at': 'Τα image sequences παίζουν σε', 'Go on where you left off': 'Συνέχισε από εκεί που έμεινες', 'A file you had stopped in the middle opens there again.': 'Ένα αρχείο που σταμάτησες στη μέση ανοίγει πάλι εκεί.',
-  'Window': 'Παράθυρο', 'Saved frames': 'Αποθηκευμένα καρέ', 'Format': 'Μορφή', 'Saved to': 'Αποθήκευση σε', 'Beside the file': 'Δίπλα στο αρχείο', 'Desktop': 'Επιφάνεια εργασίας', 'A folder…': 'Σε φάκελο…',
-  'Open with RoarPlay': 'Άνοιγμα με το RoarPlay', 'Double-clicking a file opens it in RoarPlay': 'Το διπλό κλικ σε αρχείο το ανοίγει στο RoarPlay', 'Video': 'Βίντεο',
-  'RoarPlay now opens {n} kinds of file.': 'Το RoarPlay ανοίγει τώρα {n} είδη αρχείων.', 'Pick RoarPlay in the window that opened.': 'Διάλεξε το RoarPlay στο παράθυρο που άνοιξε.', 'It could not be set': 'Δεν ορίστηκε',
+  'Picture made on the fly': 'Εικόνα που φτιάχνεται επιτόπου',
+  'Full': 'Πλήρες', 'Blackmagic RAW colour': 'Χρώμα Blackmagic RAW', 'Camera LUT': 'LUT κάμερας', 'As shot': 'Όπως τραβήχτηκε', 'Image sequences play at': 'Τα image sequences παίζουν σε', 'Go on where you left off': 'Συνέχισε από εκεί που έμεινες', 'A file you had stopped in the middle opens there again.': 'Ένα αρχείο που σταμάτησες στη μέση ανοίγει πάλι εκεί.',
+  'Window': 'Παράθυρο', 'Saved frames': 'Αποθηκευμένα καρέ', 'Format': 'Μορφή', 'Saved to': 'Αποθήκευση σε', 'Beside the file': 'Δίπλα στο αρχείο', 'Desktop': 'Desktop', 'A folder…': 'Σε φάκελο…',
+  'Open with RoarPlay': 'Άνοιγμα με το RoarPlay', 'Video': 'Βίντεο',
+ 'Pick RoarPlay in the window that opened.': 'Διάλεξε το RoarPlay στο παράθυρο που άνοιξε.', 'It could not be set': 'Δεν ορίστηκε',
   'Updates': 'Ενημερώσεις', 'Check now': 'Έλεγχος τώρα', 'Update by itself': 'Ενημέρωση μόνο του',
-  'Looks for a new version every two hours, brings it in the background and puts it in when RoarPlay closes.': 'Ψάχνει νέα έκδοση κάθε δύο ώρες, τη φέρνει στο παρασκήνιο και τη βάζει όταν κλείσει το RoarPlay.',
   'Keys': 'Πλήκτρα', 'Close': 'Κλείσιμο', 'Cancel': 'Ακύρωση',
   'Looking for a new version…': 'Ψάχνει νέα έκδοση…', 'Bringing {v}: {p}%': 'Φέρνει την {v}: {p}%', '{v} is ready: restart to put it in.': 'Η {v} είναι έτοιμη: κάνε επανεκκίνηση για να μπει.',
   'Could not look just now ({e}). It tries again by itself.': 'Δεν μπόρεσε να ψάξει τώρα ({e}). Θα ξαναδοκιμάσει μόνο του.', 'Up to date · looked at {time}': 'Ενημερωμένο · έλεγχος στις {time}',
@@ -93,28 +94,25 @@ const EL = {
   'Integrated': 'Integrated', 'Loudness range': 'Εύρος (LRA)', 'True peak': 'True peak', 'Keyframes': 'Keyframes', 'GOP': 'GOP',
   'Nothing found: no black, no frozen picture, no silence, no missing frames, no decode errors.': 'Δεν βρέθηκε τίποτα: ούτε μαύρο, ούτε παγωμένη εικόνα, ούτε σιωπή, ούτε χαμένα καρέ, ούτε σφάλματα αποκωδικοποίησης.',
   'Black': 'Μαύρο', 'Frozen': 'Παγωμένο', 'Silence': 'Σιωπή', 'Decode error': 'Σφάλμα αποκωδικοποίησης', 'Missing frames': 'Χαμένα καρέ',
-  'Adjust': 'Διόρθωση', 'Tools': 'Εργαλεία', 'Go to a timecode (G)': 'Πήγαινε σε timecode (G)', 'Go to a timecode': 'Πήγαινε σε timecode', 'That is outside this file': 'Είναι έξω από αυτό το αρχείο',
+ 'Go to a timecode (G)': 'Πήγαινε σε timecode (G)', 'Go to a timecode': 'Πήγαινε σε timecode', 'That is outside this file': 'Είναι έξω από αυτό το αρχείο',
   'Rating': 'Βαθμολογία', 'Note': 'Σημείωση', 'Web address': 'Διεύθυνση web', 'Markers': 'Markers', 'N adds one at the frame on screen': 'Το N βάζει έναν στο καρέ που βλέπεις', 'No markers yet.': 'Κανένας marker ακόμα.',
   'Choose a .cube…': 'Διάλεξε ένα .cube…', 'LUT amount': 'Ποσότητα LUT', 'Compare': 'Σύγκριση', 'Second file…': 'Δεύτερο αρχείο…', 'Wipe': 'Wipe', 'Side by side': 'Δίπλα δίπλα', 'The second file cannot be played here': 'Το δεύτερο αρχείο δεν παίζει εδώ',
-  'Open files (Cmd/Ctrl+O)': 'Άνοιγμα αρχείων (Cmd/Ctrl+O)', 'More tools': 'Περισσότερα εργαλεία', 'Only the picture while it plays': 'Μόνο η εικόνα όσο παίζει',
-  'The controls fade when the mouse rests, and come back when it moves. With the side open they stay.': 'Τα κουμπιά σβήνουν όταν ηρεμεί το ποντίκι και γυρίζουν όταν κουνηθεί. Με το πλάι ανοιχτό μένουν.',
-  'Tick the kinds you want, then Apply once. The Mac asks you to confirm each kind, so tick only what you need.': 'Τσέκαρε τα είδη που θες και πάτα Apply μία φορά. Το Mac ζητά επιβεβαίωση για κάθε είδος, γι\' αυτό τσέκαρε μόνο όσα χρειάζεσαι.',
-  'all': 'όλα', 'none': 'κανένα', 'Apply': 'Εφαρμογή', 'Check': 'Έλεγχος', 'General': 'Γενικά', 'At start': 'Στην εκκίνηση',
+ 'Only the picture while it plays': 'Μόνο η εικόνα όσο παίζει',
+  'all': 'όλα', 'none': 'κανένα', 'Apply': 'Εφαρμογή', 'Check': 'Έλεγχος', 'General': 'Γενικά',
   'Keep the list between sessions': 'Κράτα τη λίστα από φορά σε φορά', 'The files you had lined up are there again when RoarPlay opens.': 'Τα αρχεία που είχες στη σειρά είναι εκεί όταν ανοίγει το RoarPlay.',
   'Play a file as soon as it opens': 'Παίξε το αρχείο μόλις ανοίξει', 'Off: it opens on its first frame and waits.': 'Κλειστό: ανοίγει στο πρώτο καρέ και περιμένει.',
-  'Shift with the arrows jumps': 'Shift με τα βελάκια πηδά', 'Keep the voices\' pitch at other speeds': 'Οι φωνές κρατούν τον τόνο τους στις άλλες ταχύτητες', 'Made on the fly': 'Επιτόπου',
-  'On opening, and when you resize it. An aspect chosen in Picture reshapes it too.': 'Στο άνοιγμα και όταν το μεγαλώνεις. Μια αναλογία από το Picture του αλλάζει κι αυτή το σχήμα.',
-  'A new file opens': 'Ένα νέο αρχείο ανοίγει', 'Keep the look from file to file': 'Κράτα την εμφάνιση από αρχείο σε αρχείο',
-  'Aspect, zoom, turn, brightness, contrast, saturation and the LUT stay as you set them. Off: every file opens clean.': 'Αναλογία, ζουμ, στροφή, φωτεινότητα, αντίθεση, κορεσμός και LUT μένουν όπως τα έβαλες. Κλειστό: κάθε αρχείο ανοίγει καθαρό.',
+  'Shift with the arrows jumps': 'Shift με τα βελάκια πηδά',
+ 'Keep the look from file to file': 'Κράτα την εμφάνιση από αρχείο σε αρχείο',
   'Volume at start': 'Ένταση στην εκκίνηση', 'As left': 'Όπως έμεινε', 'Keep the equalizer and what you hear from file to file': 'Κράτα equalizer και κανάλια από αρχείο σε αρχείο', 'Off: every file opens stereo and flat.': 'Κλειστό: κάθε αρχείο ανοίγει στέρεο και επίπεδο.',
   'Show subtitles by themselves': 'Δείξε υπότιτλους μόνοι τους', 'The first track in the file, or the first file beside it.': 'Το πρώτο κανάλι στο αρχείο, ή το πρώτο αρχείο δίπλα του.', 'Preferred language': 'Προτιμώμενη γλώσσα',
-  'Two letters, as in Film.el.srt: el, en, fr…': 'Δύο γράμματα, όπως στο Film.el.srt: el, en, fr…', 'They fade after': 'Σβήνουν μετά από', 'The side open at start': 'Το πλάι ανοιχτό στην εκκίνηση',
-  'Queue, Info, Scopes and Notes shown when RoarPlay opens.': 'Λίστα, Πληροφορίες, Scopes και Σημειώσεις φαίνονται όταν ανοίγει το RoarPlay.', 'The small bezel always on top': 'Το μικρό bezel πάντα μπροστά',
+  'Two letters, as in Film.el.srt: el, en, fr…': 'Δύο γράμματα, όπως στο Film.el.srt: el, en, fr…', 'They fade after': 'Σβήνουν μετά από',
+ 'The small bezel always on top': 'Το μικρό bezel πάντα μπροστά',
   'Named with': 'Όνομα με', 'Frame number': 'Αριθμό καρέ', 'Kinds': 'Είδη',
-  'Turn on the groups you want and press Apply once. The Mac asks you to confirm each kind it does not know yet; RoarPlay asks first for the general kinds (two questions), then only for what is still missing.': 'Άνοιξε τις ομάδες που θες και πάτα Apply μία φορά. Το Mac ζητά επιβεβαίωση για κάθε είδος που δεν ξέρει ακόμα· το RoarPlay ζητά πρώτα τα γενικά είδη (δύο ερωτήσεις) και μετά μόνο ό,τι λείπει.',
   'Common video': 'Συνηθισμένο βίντεο', 'Camera and broadcast': 'Κάμερα και τηλεόραση', 'Web and old video': 'Web και παλιό βίντεο', 'Raw picture streams': 'Σκέτες ροές εικόνας', 'Music': 'Μουσική', 'Studio sound': 'Ήχος στούντιο', 'Cinema sound': 'Ήχος κινηματογράφου', 'Other sound': 'Άλλος ήχος',
   'RoarPlay now opens {n} of the {m} kinds you chose.': 'Το RoarPlay ανοίγει τώρα {n} από τα {m} είδη που διάλεξες.',
   'Centre only': 'Μόνο το κέντρο', 'Surrounds only': 'Μόνο τα surround', 'Add a marker': 'Βάλε marker', 'Rating 1 to 5': 'Βαθμολογία 1 ως 5',
+  // 1.0: the six groups, Find a tool, the shorter Settings
+  "1080p is smooth on every computer. Full asks much more of it.": "Το 1080p παίζει ομαλά παντού. Το πλήρες ζορίζει περισσότερο τον υπολογιστή.", "A new version comes in when RoarPlay closes.": "Η νέα έκδοση μπαίνει όταν κλείνει το RoarPlay.", "An aspect chosen in Picture reshapes it too.": "Το αλλάζει και η αναλογία που διαλέγεις στην Εικόνα.", "Choose a LUT": "Διάλεξε LUT", "Clear the list": "Άδειασμα της λίστας", "Compare with a second file": "Σύγκριση με δεύτερο αρχείο", "Copy the facts": "Αντιγραφή των στοιχείων", "Double-click opens in RoarPlay": "Το διπλό κλικ ανοίγει στο RoarPlay", "Files": "Αρχεία", "Find a tool": "Βρες εργαλείο", "Find any tool (Cmd/Ctrl+K)": "Βρες όποιο εργαλείο θέλεις (Cmd/Ctrl+K)", "From file to file": "Από αρχείο σε αρχείο", "GOP and bitrate": "GOP και bitrate", "Hear: left, right, mono, centre": "Τι ακούς: αριστερά, δεξιά, mono, κέντρο", "If a clip stutters, try the other.": "Αν κολλάει ένα κλιπ, δοκίμασε το άλλο.", "Marker": "Marker", "EDL for DaVinci Resolve": "EDL για το DaVinci Resolve", "Clear the notes": "Άδειασμα των σημειώσεων", "In": "In", "Out": "Out", "In and out": "In και out", "List": "Λίστα", "Mark in": "Βάλε in", "Mark out": "Βάλε out", "Meters and loudness": "Μετρητές και ένταση", "Move": "Μετακίνηση", "Next chapter": "Επόμενο κεφάλαιο", "Previous chapter": "Προηγούμενο κεφάλαιο", "Nothing by that name.": "Δεν υπάρχει κάτι με αυτό το όνομα.", "Off: every file opens clean.": "Κλειστό: κάθε αρχείο ανοίγει καθαρό.", "Only the picture": "Μόνο η εικόνα", "Play or pause": "Παίξε ή σταμάτα", "Quality": "Ποιότητα", "Rec.709 is a finished picture. As shot is flat, for grading.": "Το Rec.709 είναι έτοιμη εικόνα. Όπως γυρίστηκε είναι flat, για grading.", "Save the markers as EDL": "Αποθήκευση των markers σε EDL", "Save the notes as CSV": "Αποθήκευση των σημειώσεων σε CSV", "Settings (Cmd/Ctrl+,)": "Ρυθμίσεις (Cmd/Ctrl+,)", "Smaller windows": "Μικρότερα παράθυρα", "Sound and subtitles": "Ήχος και υπότιτλοι", "Sound delay": "Καθυστέρηση ήχου", "Sound track": "Κανάλι ήχου", "The controls fade when the mouse rests. With a panel open they stay.": "Τα κουμπιά σβήνουν όταν ησυχάζει το ποντίκι. Με ανοιχτό πάνελ μένουν.", "Turn 90°": "Στροφή 90°", "Turn on the groups you want and press Apply. The Mac asks you to confirm.": "Άναψε τις ομάδες που θέλεις και πάτα Εφαρμογή. Το Mac ζητάει επιβεβαίωση.", "Turn the picture 90° (R)": "Στροφή της εικόνας 90° (R)", "What do you want to do?": "Τι θέλεις να κάνεις;", "When a file opens": "Όταν ανοίγει ένα αρχείο",
 };
 const t = (en, vars = {}) => {
   let s = (S.lang === 'el' && EL[en]) || en;
@@ -128,7 +126,8 @@ function applyLang() {
   // a field alone in its row takes the row's words as its name, for whoever listens to the screen
   for (const el of $$('.pop-row > input, .pop-row > select, .set-row > input, .set-row > select')) { const w = el.parentElement.querySelector('[data-i18n]'); if (w) el.setAttribute('aria-label', w.textContent.trim()); }
   for (const el of $$('[data-i18n-label]')) { const k = el.dataset.i18nLabel; el.setAttribute('aria-label', t(k)); el.title = t(k); }
-  drawKeys();
+  for (const el of $$('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
+  drawKeys(); showSideTab();
   if (cur) { drawFacts(); drawSubsList(); drawTracks(); }
   drawQueue(); drawDevices(); showSnapDir(); if (typeof drawGroups === 'function') drawGroups();
   placeLenses();
@@ -184,28 +183,45 @@ const ICON = {
 };
 const X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
+// Drawn again as often as asked, only the rows that changed are touched (Alex, 29 Dec: "make it light"): with hundreds
+// of files the whole list was made anew at every file read, and the picture stuttered under it.
+function queueRow(q, i) {
+  const d = q.info?.duration ? fmtClock(q.info.duration) : '';
+  const v = q.info?.video;
+  const sub = q.bad ? t('This file cannot be played here') : [d, v ? `${v.width}×${v.height}` : q.info?.audio?.[0] ? q.info.audio[0].codec.toUpperCase() : '', fmtSize(q.size)].filter(Boolean).join(' · ');
+  return `<span class="k">${ICON[q.kind] || ICON.unknown}</span>
+      <span class="n"><b title="${esc(q.file)}">${esc(q.name)}</b><small>${esc(sub)}</small></span><button class="ib x" data-x="${i}" aria-label="Remove">${X}</button>`;
+}
+let storedQueue = [];
 function drawQueue() {
   const ol = $('#queue');
-  ol.innerHTML = queue.map((q, i) => {
-    const d = q.info?.duration ? fmtClock(q.info.duration) : '';
-    const v = q.info?.video;
-    const sub = q.bad ? t('This file cannot be played here') : [d, v ? `${v.width}×${v.height}` : q.info?.audio?.[0] ? q.info.audio[0].codec.toUpperCase() : '', fmtSize(q.size)].filter(Boolean).join(' · ');
-    return `<li data-i="${i}" class="${cur?.item === q ? 'on' : ''} ${q.bad ? 'bad' : ''}"><span class="k">${ICON[q.kind] || ICON.unknown}</span>
-      <span class="n"><b title="${esc(q.file)}">${esc(q.name)}</b><small>${esc(sub)}</small></span><button class="ib x" data-x="${i}" aria-label="Remove">${X}</button></li>`;
-  }).join('');
+  while (ol.children.length > queue.length) ol.lastElementChild.remove();
+  const more = document.createDocumentFragment();
+  queue.forEach((q, i) => {
+    let li = ol.children[i];
+    if (!li) { li = document.createElement('li'); li.dataset.i = i; more.append(li); }
+    const html = queueRow(q, i), cls = `${cur?.item === q ? 'on' : ''} ${q.bad ? 'bad' : ''}`;
+    if (li.madeOf !== html) { li.madeOf = html; li.innerHTML = html; }
+    if (li.className !== cls) li.className = cls;
+  });
+  ol.append(more);
   $('#shuffle').classList.toggle('on', S.shuffle);
+  if (storedQueue.length === queue.length && queue.every((q, i) => q === storedQueue[i])) return;
+  storedQueue = [...queue];
   store('queue', queue.map((q) => ({ file: q.file, name: q.name, kind: q.kind, size: q.size })));
 }
+let queueSoon = 0;
+const drawQueueSoon = () => { if (!queueSoon) queueSoon = setTimeout(() => { queueSoon = 0; drawQueue(); }, 150); };
 
-// each file's facts, two at a time, so the queue shows lengths and sizes
+// each file's facts, two at a time, so the queue shows lengths and sizes; one at a time, with a breath between, while something plays
 let probing = 0;
 function probeQueue() {
-  while (probing < 2) {
+  while (probing < (v.paused ? 2 : 1)) {
     const q = queue.find((x) => !x.info && !x.probing);
     if (!q) return;
     q.probing = true; probing++;
-    window.api.probe(q.file, { fps: S.seqFps }).then(({ info, plan, url, mime }) => { Object.assign(q, { info, plan, url, mime, bad: plan.mode === 'none' }); })
-      .finally(() => { probing--; drawQueue(); probeQueue(); });
+    window.api.probe(q.file, { fps: S.seqFps, quiet: true }).then(({ info, plan, url, mime }) => { if (!q.info) Object.assign(q, { info, plan, url, mime, bad: plan.mode === 'none' }); })
+      .finally(() => { probing--; drawQueueSoon(); if (v.paused) probeQueue(); else setTimeout(probeQueue, 80); });
   }
 }
 
@@ -232,6 +248,7 @@ let inPt = null, outPt = null, looping = false;
 let shownTime = 0;      // the frame on screen (requestVideoFrameCallback), else the clock
 let loadToken = 0;
 const AHEAD = 24;       // seconds made ahead of the playhead, no more
+const AHEAD_BYTES = 64 << 20, BEHIND_BYTES = 40 << 20; // and no more than this: a heavy picture (camera RAW in 4K) filled the window's own store
 // a player: its <video>, its Media Source ({ ms, parts: { video|audio: { sb, mime, token, from, pos, busy, reader } } })
 // and what it plays ({ item, info, plan, mode, track }). `main` is the one the controls drive; the compare has `B`.
 const main = { v, mse: null, cur: null, name: 'A' };
@@ -362,6 +379,11 @@ function rangeAt(sb, t, slack = 0.05) {
   } catch {}
   return null;
 }
+// how many seconds of `P` may stand ahead of the playhead and behind it, from how heavy its seconds are
+const weight = (P) => (P.secs > 0.5 ? P.bytes / P.secs : 0);
+const aheadOf = (P) => { const w = weight(P); return w ? Math.max(4, Math.min(AHEAD, AHEAD_BYTES / w)) : AHEAD; };
+const behindOf = (P) => { const w = weight(P); return w ? Math.max(12, BEHIND_BYTES / w) : Infinity; };
+const endsOf = (sb) => { try { return [...Array(sb.buffered.length)].map((_, i) => sb.buffered.end(i)); } catch { return []; } };
 const idle = (sb) => (sb.updating ? new Promise((r) => sb.addEventListener('updateend', r, { once: true })) : Promise.resolve());
 
 // one part's ffmpeg from `from` seconds, its pieces appended as they come, never more than AHEAD seconds ahead
@@ -370,7 +392,7 @@ async function feed(pl, P, from) {
   const my = ++P.token;
   const stale = () => my !== P.token || pl.mse !== m;
   try { P.reader?.cancel(); } catch {}
-  P.reader = null; P.busy = true; P.from = from; P.pos = from;
+  P.reader = null; P.busy = true; P.from = from; P.pos = from; P.bytes = 0; P.secs = 0; P.landed = false;
   await idle(P.sb);
   if (stale()) return;
   try { if (m.ms.readyState === 'open') P.sb.abort(); } catch {}
@@ -386,21 +408,27 @@ async function feed(pl, P, from) {
   try {
     for (;;) {
       // made far enough ahead, or the playhead went back before this piece: wait
-      while (!stale() && (P.pos - el.currentTime > AHEAD || el.currentTime < P.from - 1)) await sleep(200);
+      while (!stale() && (P.pos - el.currentTime > aheadOf(P) || (el.currentTime < P.from - 1 && !((rangeAt(P.sb, el.currentTime)?.[1] ?? -1) >= P.from - 0.6)))) await sleep(200);
       if (stale()) { reader.cancel(); return; }
-      const { done, value } = await reader.read().catch(() => ({ done: true }));
+      const { done, value } = await readPiece(reader);
       if (stale()) { reader.cancel(); return; }
       const d = c.info.duration || 0;
       if (done) { P.atEnd = !d || P.pos >= d - 1; break; }
-      await append(P, value, el);
+      const old = endsOf(P.sb).filter((x) => x > P.pos + 0.3); // what stood ahead before this piece
+      await append(P, value, el, stale);
+      P.bytes += value.length;
       if (stale()) { reader.cancel(); return; }
       maybeStart(pl);
-      const rg = rangeAt(P.sb, P.pos, 0.6);
-      if (!rg) continue;
+      const rg = rangeAt(P.sb, P.pos, 0.6) || (P.landed && rangeAt(P.sb, el.currentTime, 0.6)); // what is behind may have gone meanwhile
+      // nothing of this start is there yet: what stands just after it came before (a jump to a fraction of a second earlier).
+      // Taken for its own, the ffmpeg was let go at once and the film stayed stuck there, loading
+      if (!rg || (!P.landed && rg[0] > P.from + Math.max(0.1, 1.5 / (c.info.video?.fps || 25)))) continue;
+      P.landed = true;
       const was = P.pos;
       P.pos = Math.max(P.pos, rg[1]);
+      P.secs = P.pos - P.from;
       // it ran into what had come before (a jump back, then on): that is there already, so this ffmpeg stops
-      if (P.pos - was > 3) { reader.cancel(); P.atEnd = !!d && P.pos >= d - 0.3; break; }
+      if (P.pos - was > 0.3 && old.some((x) => Math.abs(x - P.pos) < 0.05)) { reader.cancel(); P.atEnd = !!d && P.pos >= d - 0.3; break; }
     }
   } catch (e) {
     if (!stale()) console.warn('feed', P.name, e);
@@ -415,14 +443,35 @@ function endIfAll(m) {
   try { if (m.ms.readyState === 'open' && !Object.values(m.parts).some((x) => x.sb.updating)) m.ms.endOfStream(); } catch {}
 }
 
-async function append(P, chunk, el) {
-  for (let tries = 0; tries < 4; tries++) {
+// what has come by now, up to a megabyte, as one piece: handing every 64 KB over by itself kept the window busy
+async function readPiece(reader) {
+  if (reader.over) return { done: true };
+  const first = await (reader.next || reader.read()).catch(() => ({ done: true }));
+  reader.next = null;
+  if (first.done) return { done: true };
+  const got = [first.value]; let n = first.value.length;
+  while (n < 1 << 20) {
+    const p = reader.read().catch(() => ({ done: true }));
+    const x = await Promise.race([p, sleep(4)]);
+    if (!x) { reader.next = p; break; }
+    if (x.done) { reader.over = true; break; }
+    got.push(x.value); n += x.value.length;
+  }
+  if (got.length === 1) return { done: false, value: first.value };
+  const value = new Uint8Array(n); let at = 0;
+  for (const g of got) { value.set(g, at); at += g.length; }
+  return { done: false, value };
+}
+
+async function append(P, chunk, el, stale) {
+  // full: let go of what is behind the playhead and wait for it to go on; a piece is never dropped (what comes after it could not be read)
+  while (!stale()) {
     await idle(P.sb);
+    if (stale()) return;
     try { P.sb.appendBuffer(chunk); await idle(P.sb); return; } catch (e) {
       if (e.name !== 'QuotaExceededError') throw e;
-      // full: let go of what is far behind and far ahead of the playhead
       const ct = el.currentTime;
-      try { if (ct - 15 > 0) { P.sb.remove(0, ct - 15); await idle(P.sb); } P.sb.remove(ct + AHEAD + 10, Infinity); await idle(P.sb); } catch {}
+      try { if (ct - 4 > 0) { P.sb.remove(0, ct - 4); await idle(P.sb); } P.sb.remove(ct + AHEAD + 10, Infinity); await idle(P.sb); } catch {}
       await sleep(300);
     }
   }
@@ -432,11 +481,15 @@ async function append(P, chunk, el) {
 function keepFed(pl) {
   if (!pl.mse || !pl.cur) return;
   const ct = pl.v.currentTime, d = pl.cur.info.duration || 0;
+  if (pl.mse.ms.readyState === 'open') endIfAll(pl.mse);
   for (const P of Object.values(pl.mse.parts)) {
     const rg = rangeAt(P.sb, ct);
+    // what is far behind goes, so hours of a heavy film never fill the memory
+    const keep = behindOf(P);
+    if (rg && pl.mse.ms.readyState === 'open' && !P.sb.updating && ct - P.sb.buffered.start(0) > keep + 5) { try { P.sb.remove(0, ct - keep); } catch {} }
     const coming = P.busy && ct >= P.from - 0.25 && ct <= P.pos + 4;
     if (!rg) { if (!coming) feed(pl, P, ct); continue; }
-    if ((!d || rg[1] < d - 0.3) && rg[1] - ct < 8 && !(P.busy && P.pos >= rg[1] - 0.6 && P.from <= rg[1] + 0.6)) feed(pl, P, rg[1]);
+    if ((!d || rg[1] < d - 0.3) && rg[1] - ct < Math.min(8, aheadOf(P) - 1) && !(P.busy && P.pos >= rg[1] - 0.6 && P.from <= rg[1] + 0.6)) feed(pl, P, rg[1]);
   }
 }
 setInterval(() => { keepFed(main); keepFed(B); }, 250);
@@ -578,8 +631,6 @@ const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
 function setSpeed(x) {
   S.speed = Math.max(0.25, Math.min(4, +x || 1)); save();
   if (shuttle <= 1) v.playbackRate = S.speed;
-  $('#speedBtn').textContent = `${+S.speed.toFixed(2)}×`;
-  $('#speedBtn').classList.toggle('lit', S.speed !== 1);
   placeLenses();
 }
 function speedStep(n) { const i = SPEEDS.indexOf(S.speed); setSpeed(SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 3 : i) + n))]); }
@@ -613,13 +664,14 @@ function drawRange() {
   $('#clearIO').hidden = !any;
   $('#inMark').hidden = !(d && inPt != null);
   $('#outMark').hidden = !(d && outPt != null);
+  drawDots();
   if (!any) return;
   const a = (inPt ?? 0) / d, b = (outPt ?? d) / d;
   r.style.left = `${a * 100}%`; r.style.width = `${(b - a) * 100}%`;
   $('#inMark').style.left = `${a * 100}%`;
   $('#outMark').style.left = `${b * 100}%`;
 }
-function setLoop(on) { looping = on; $('#loop').classList.toggle('on', on); if (S.loop !== on) { S.loop = on; save(); } }
+function setLoop(on) { looping = on; $('#loop').checked = on; drawDots(); if (S.loop !== on) { S.loop = on; save(); } }
 function playRange() { if (!cur) return; shuttle = 1; showShuttle(); stopReverse(); v.playbackRate = S.speed; seek(inPt ?? 0, { play: true }); }
 
 // ---------- Chapters ----------
@@ -648,45 +700,54 @@ function clockText(tm) {
   const drop = isDrop(f0, base);
   return framesToTc(tcToFrames(base, f0, drop) + Math.max(0, frameOf(tm)), f0, drop);
 }
-const EL_tc = $('#tc'), EL_done = $('#done'), EL_head = $('#head'), EL_buf = $('#buf'), EL_len = $('#len'), EL_bzTc = $('#bzTc');
+const EL_tc = $('#tc'), EL_done = $('#done'), EL_head = $('#head'), EL_buf = $('#buf'), EL_len = $('#len'), EL_bzTc = $('#bzTc'), EL_bzDone = $('#bzDone'), EL_miniDone = $('#miniDone');
 let lastClock = '';
+// a style is written only when it changes; the bars move by transform alone, so a frame of the film never lays the page out again
+const wrote = new Map();
+const put = (el, x) => { if (wrote.get(el) !== x) { wrote.set(el, x); el.style.transform = x; } };
+const fill = (el, part) => put(el, `scaleX(${part.toFixed(5)})`);
+let barW = 0;
+new ResizeObserver(([e]) => { barW = e.contentRect.width; paint(); }).observe($('#bar'));
 function paint(force) {
-  const d = duration();
-  const tm = force ?? (hasPicture() || (v.paused && !rev) ? shownTime : pos());
+  const d = duration(), body = document.body.classList;
+  const tm = force ?? ((hasPicture() && !document.hidden) || (v.paused && !rev) ? shownTime : pos());
   const text = cur ? clockText(tm) : clockText(0);
-  if (text !== lastClock) { lastClock = text; EL_tc.textContent = text; if (document.body.classList.contains('compact')) EL_bzTc.textContent = text; }
+  if (text !== lastClock) { lastClock = text; EL_tc.textContent = text; if (body.contains('compact')) EL_bzTc.textContent = text; }
   const pct = d ? Math.min(1, tm / d) : 0;
-  EL_done.style.width = `${pct * 100}%`;
-  EL_head.style.left = `${pct * 100}%`;
-  if (document.body.classList.contains('compact')) $('#bzDone').style.width = `${pct * 100}%`;
-  if (document.body.classList.contains('mini')) paintMini(tm, d, pct);
-  // what has arrived, from the playhead on
-  if (cur && d && v.buffered.length) {
-    let end = 0;
-    for (let i = 0; i < v.buffered.length; i++) end = Math.max(end, v.buffered.end(i));
-    EL_buf.style.width = `${Math.min(1, end / d) * 100}%`;
-  } else EL_buf.style.width = '0';
+  fill(EL_done, pct);
+  put(EL_head, `translateX(${(pct * barW).toFixed(1)}px)`);
+  if (body.contains('compact')) fill(EL_bzDone, pct);
+  if (body.contains('mini')) paintMini(tm, d, pct);
   // the loop and the out point
   if (cur && !v.paused && outPt != null && tm >= outPt) {
     if (looping) seek(inPt ?? 0); else { v.pause(); seek(outPt); }
   }
   paintSubs(tm);
 }
+// what has arrived, from the playhead on
+function paintBuffered() {
+  const d = duration();
+  let end = 0;
+  if (cur && d) for (let i = 0; i < v.buffered.length; i++) end = Math.max(end, v.buffered.end(i));
+  fill(EL_buf, d ? Math.min(1, end / d) : 0);
+}
 function lenText() {
   if (!cur) return '';
   const d = duration();
   return `/ ${S.clockMode === 'tc' ? clockText(d) : S.clockMode === 'frames' ? Math.round(d * fps()) : fmtTime(d)}`;
 }
-function frameLoop() {
-  if (cur && !v.paused && !hasPicture()) shownTime = pos();
-  paint();
-  requestAnimationFrame(frameLoop);
-}
-requestAnimationFrame(frameLoop);
-setInterval(() => { EL_len.textContent = lenText(); }, 500);
+/* The page draws when there is something new (Alex, 29 Dec: "light, playing with ease"): with a film, as each of its frames
+   comes on screen; with a sound, 25 times a second; else after a press and a key, and four times a second for the rest.
+   It used to draw at every refresh of the screen, 60 to 120 times a second, also with nothing open. */
+let paintAsked = 0;
+const paintSoon = () => { if (!paintAsked) paintAsked = requestAnimationFrame(() => { paintAsked = 0; paint(); }); };
+for (const ev of ['click', 'keydown', 'input', 'change']) document.addEventListener(ev, paintSoon, true);
+setInterval(() => { if (cur && !v.paused && !hasPicture()) { shownTime = pos(); if (!document.hidden) paint(); } }, 40);
+setInterval(() => { if (cur && (!v.paused || rev) && document.hidden) paint(); paintBuffered(); }, 250);
+setInterval(() => { const x = lenText(); if (EL_len.textContent !== x) EL_len.textContent = x; }, 500);
 // the exact frame on screen, so a step goes from there
 function watchFrames() {
-  v.requestVideoFrameCallback((_n, m) => { if (cur) shownTime = m.mediaTime; watchFrames(); });
+  v.requestVideoFrameCallback((_n, m) => { if (cur) { shownTime = m.mediaTime; paint(); } watchFrames(); });
 }
 watchFrames();
 v.addEventListener('timeupdate', () => { if (!hasPicture() && cur) shownTime = pos(); });
@@ -694,7 +755,18 @@ v.addEventListener('timeupdate', () => { if (!hasPicture() && cur) shownTime = p
 const bar = $('#bar');
 const barTime = (e) => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * duration(); };
 let scrubbing = false;
-bar.addEventListener('pointerdown', (e) => { if (!cur || e.target.classList.contains('mark')) return; scrubbing = true; bar.setPointerCapture(e.pointerId); if (shuttle < 0) setShuttle(0); seek(barTime(e)); });
+// dragging on the bar: the clock and the head follow the hand at once; the picture goes to where the hand is as soon as it has
+// shown the last place, and a place not made yet is asked for when the hand rests (each one is an ffmpeg of its own)
+let scrubAt = null, scrubTimer = 0;
+function scrubTo(tm) {
+  if (!cur || cur.plan.mode === 'none') return;
+  scrubAt = tm; shownTime = tm; paint(tm);
+  clearTimeout(scrubTimer);
+  const there = !main.mse || Object.values(main.mse.parts).every((P) => rangeAt(P.sb, tm, 0));
+  if (there && !v.seeking) { scrubAt = null; seek(tm); return; }
+  scrubTimer = setTimeout(() => { if (scrubAt == null) return; if (there && v.seeking) return scrubTo(scrubAt); const x = scrubAt; scrubAt = null; seek(x); }, there ? 30 : 140);
+}
+bar.addEventListener('pointerdown', (e) => { if (!cur || e.target.classList.contains('mark')) return; scrubbing = true; bar.setPointerCapture(e.pointerId); if (shuttle < 0) setShuttle(0); scrubTo(barTime(e)); });
 bar.addEventListener('pointermove', (e) => {
   if (!cur) return;
   const tm = barTime(e);
@@ -703,9 +775,10 @@ bar.addEventListener('pointermove', (e) => {
   const ch = chapterAt(tm);
   $('#tipText').textContent = clockText(tm) + (ch?.title ? ` · ${ch.title}` : '');
   tip.style.left = `${(tm / (duration() || 1)) * 100}%`;
-  if (scrubbing) seek(tm); else showThumb(tm);
+  if (scrubbing) scrubTo(tm); else showThumb(tm);
 });
-bar.addEventListener('pointerup', () => { scrubbing = false; });
+bar.addEventListener('pointerup', () => { scrubbing = false; if (scrubAt != null) { const x = scrubAt; scrubAt = null; clearTimeout(scrubTimer); seek(x); } });
+bar.addEventListener('pointercancel', () => { scrubbing = false; });
 bar.addEventListener('pointerleave', () => { $('#tip').hidden = true; });
 $('#inMark').addEventListener('click', (e) => { e.stopPropagation(); clearMarks('in'); });
 $('#outMark').addEventListener('click', (e) => { e.stopPropagation(); clearMarks('out'); });
@@ -734,24 +807,37 @@ function showThumb(tm) {
 
 // the sound's shape behind the bar
 let wave = null;
+// its bars are made once (all grey, all played); each time only the two halves are put down, and only when the line has moved
+const waveKept = { grey: document.createElement('canvas'), done: document.createElement('canvas'), key: '', of: null, at: -1 };
 function drawWave() {
   const c = $('#wave');
-  const r = c.getBoundingClientRect();
+  if (!document.body.classList.contains('audio')) return;
   const dpr = window.devicePixelRatio || 1;
-  c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr);
-  const g = c.getContext('2d');
-  g.clearRect(0, 0, c.width, c.height);
-  if (!wave?.length) return;
-  const mid = c.height / 2, w = c.width;
-  const played = duration() ? pos() / duration() : 0;
-  for (let x = 0; x < w; x += 2 * dpr) {
-    const p = wave[Math.min(wave.length - 1, Math.floor((x / w) * wave.length))];
-    const h = Math.max(1, Math.sqrt(p) * mid * 0.95);
-    g.fillStyle = x / w <= played ? '#ff3b30' : 'rgba(255,255,255,.28)';
-    g.fillRect(x, mid - h, dpr * 1.2, h * 2);
+  const W = Math.max(1, Math.round(c.clientWidth * dpr)), H = Math.max(1, Math.round(c.clientHeight * dpr));
+  const g = c.getContext('2d'), K = waveKept, key = `${W} ${H} ${S.look}`;
+  if (K.key !== key || K.of !== wave) {
+    K.key = key; K.of = wave; K.at = -1;
+    for (const [m, colour] of [[K.grey, 'rgba(255,255,255,.28)'], [K.done, S.look === 'panel' ? '#f1f1f2' : '#ff3b30']]) {
+      m.width = W; m.height = H;
+      if (!wave?.length) continue;
+      const o = m.getContext('2d'), mid = H / 2;
+      o.fillStyle = colour;
+      for (let x = 0; x < W; x += 2 * dpr) {
+        const h = Math.max(1, Math.sqrt(wave[Math.min(wave.length - 1, Math.floor((x / W) * wave.length))]) * mid * 0.95);
+        o.fillRect(x, mid - h, dpr * 1.2, h * 2);
+      }
+    }
+    c.width = W; c.height = H;
   }
+  const at = duration() ? Math.min(W, Math.round((pos() / duration()) * W)) : 0;
+  if (at === K.at) return;
+  K.at = at;
+  g.clearRect(0, 0, W, H);
+  if (at > 0) g.drawImage(K.done, 0, 0, at, H, 0, 0, at, H);
+  if (at < W) g.drawImage(K.grey, at, 0, W - at, H, at, 0, W - at, H);
 }
-setInterval(() => { if (document.body.classList.contains('audio') && !v.paused) drawWave(); }, 150);
+setInterval(() => { if (!v.paused && !document.hidden) drawWave(); }, 150);
+v.addEventListener('seeked', drawWave);
 window.addEventListener('resize', () => { drawWave(); placeMask(); placeLenses(); if (S.rot % 180) applyPicture(); });
 
 // ---------- Subtitles: the file's tracks, files beside it, a chosen file; drawn by the page ----------
@@ -781,7 +867,7 @@ async function chooseSubs(choice) {
   if (!r.ok) { toast(esc(t('Could not read the subtitles')) + `: ${esc(r.error)}`); cur.subTrack = null; drawSubsList(); return; }
   cur.subs = parseVtt(r.vtt);
   S.subOn = true; save();
-  $('#subsBtn').classList.add('lit');
+  drawDots();
 }
 // WebVTT -> cues, with the basic marks (i, b, u) kept and everything else as text
 function parseVtt(text) {
@@ -817,7 +903,7 @@ function drawSubsList() {
   const off = `<button data-sub="off" class="${!cur.subTrack || !S.subOn ? 'on' : ''}">${esc(t('Off'))}</button>`;
   const rows = subChoices.map((c, i) => `<button data-sub="${i}" class="${cur.subTrack === c && S.subOn ? 'on' : ''}" ${c.bitmap ? 'disabled' : ''}>${esc(c.label)}<small>${esc(c.bitmap ? t('bitmap, cannot be shown') : c.where)}</small></button>`).join('');
   box.innerHTML = off + rows + (subChoices.length ? '' : `<div class="none">${esc(t('None in the file or beside it.'))}</div>`);
-  $('#subsBtn').classList.toggle('lit', !!(cur.subTrack && S.subOn));
+  drawDots();
   $('#subDelay').textContent = `${S.subDelay >= 0 ? '+' : ''}${S.subDelay.toFixed(1)} s`;
 }
 $('#subsList').addEventListener('click', (e) => {
@@ -847,10 +933,10 @@ function applyPicture() {
     fit = Math.min(W / ch, H / cw)
   }
   const tf = [`rotate(${S.rot}deg)`, `scale(${(S.flipH ? -1 : 1) * S.zoom * fit}, ${(S.flipV ? -1 : 1) * S.zoom * fit})`];
-  v.style.transform = tf.join(' ');
+  const as = tf.join(' ');
+  v.style.transform = as === 'rotate(0deg) scale(1, 1)' ? '' : as;
   v.style.filter = S.brightness !== 1 || S.contrast !== 1 || S.saturation !== 1 ? `brightness(${S.brightness}) contrast(${S.contrast}) saturate(${S.saturation})` : '';
   for (const k of ['brightness', 'contrast', 'saturation']) { const el = $('#' + k); el.value = S[k]; el.style.setProperty('--p', `${((S[k] - el.min) / (el.max - el.min)) * 100}%`); }
-  $('#pictureBtn').classList.toggle('lit', S.fitMode !== 'contain' || +S.aspect !== 0 || S.zoom !== 1 || S.rot !== 0 || S.flipH || S.flipV || !!v.style.filter || !!lutCur);
   placeMask();
   placeLenses();
   if (typeof applyLut === 'function') applyLut();
@@ -893,8 +979,7 @@ function fitWindowFor(picRatio, resize) {
 function resetPicture() { Object.assign(S, { fitMode: 'contain', aspect: 0, zoom: 1, rot: 0, flipH: false, flipV: false, brightness: 1, contrast: 1, saturation: 1 }); save(); applyPicture(); fitWindow(false); }
 $('#pictureReset').addEventListener('click', resetPicture);
 for (const k of ['brightness', 'contrast', 'saturation']) $('#' + k).addEventListener('input', (e) => { S[k] = +e.target.value; save(); applyPicture(); });
-$('#followPic').addEventListener('input', (e) => { S.followPic = e.target.checked; $('#followPic2').checked = S.followPic; save(); fitWindow(true); applyPicture(); });
-$('#followPic2').addEventListener('input', (e) => { S.followPic = e.target.checked; $('#followPic').checked = S.followPic; save(); fitWindow(true); applyPicture(); });
+$('#followPic2').addEventListener('input', (e) => { S.followPic = e.target.checked; save(); fitWindow(true); applyPicture(); });
 $('#onTop').addEventListener('input', (e) => { S.onTop = e.target.checked; save(); window.api.onTop(S.onTop); $('#bzTop').classList.toggle('on', S.onTop); });
 
 // ---------- Sound: tracks, what you hear, delay, output, equalizer (Web Audio) ----------
@@ -940,7 +1025,6 @@ function applyAudio() {
     else if (!S.outDevice && audio.ctx.setSinkId) audio.ctx.setSinkId('').catch(() => {});
   }
   $('#audDelay').textContent = `${S.audDelay} ms`;
-  $('#audioBtn').classList.toggle('lit', S.chan !== 'stereo' || S.audDelay !== 0 || S.eq.some((x) => x) || !!S.outDevice);
   $$('#eq input').forEach((el, i) => { el.value = S.eq[i] || 0; });
   placeLenses();
 }
@@ -954,9 +1038,9 @@ async function drawDevices() {
   let list = [];
   try { list = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audiooutput'); } catch {}
   const html = `<option value="">${esc(t('System default'))}</option>` + list.filter((d) => d.deviceId && d.deviceId !== 'default').map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || d.deviceId.slice(0, 8))}</option>`).join('');
-  for (const el of [sel, $('#outDevice2')]) { el.innerHTML = html; el.value = list.some((d) => d.deviceId === S.outDevice) ? S.outDevice : ''; }
+  sel.innerHTML = html; sel.value = list.some((d) => d.deviceId === S.outDevice) ? S.outDevice : '';
 }
-for (const id of ['outDevice', 'outDevice2']) $('#' + id).addEventListener('change', (e) => { S.outDevice = e.target.value; save(); applyAudio(); drawDevices(); });
+$('#outDevice').addEventListener('change', (e) => { S.outDevice = e.target.value; save(); applyAudio(); drawDevices(); });
 navigator.mediaDevices?.addEventListener?.('devicechange', drawDevices);
 function drawTracks() {
   const box = $('#tracksList');
@@ -1017,8 +1101,8 @@ $('#tcIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') closeCloc
 $('#tcIn').addEventListener('blur', () => closeClock(false));
 
 $('#mute').addEventListener('click', () => setMuted(!S.muted));
-function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else $('#stage').requestFullscreen().catch(() => {}); }
-document.addEventListener('fullscreenchange', () => { dockAdjust(); setTimeout(() => { applyPicture(); fitWindow(false); }, 100); });
+function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+document.addEventListener('fullscreenchange', () => { setBody('full', !!document.fullscreenElement); closePops(); setTimeout(() => { applyPicture(); fitWindow(false); }, 100); });
 function togglePip() { if (!cur || !hasPicture()) return; if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(() => {}); }
 // the controls fade only while the side is closed: with it open somebody is working with it (scopes, info, notes)
 // while they are away the picture takes their room; the window's own shape is settled again when they come back
@@ -1027,11 +1111,11 @@ function wakeUi() { if (!document.body.classList.contains('idle-ui')) return; do
 v.addEventListener('pause', wakeUi);
 new ResizeObserver(() => { placeMask(); if (S.rot % 180) applyPicture(); }).observe($('#pic'));
 document.addEventListener('mousemove', () => {
-  $('#stage').classList.remove('idle'); document.body.classList.remove('idle'); wakeUi(); document.body.classList.add('show-bar');
+  document.body.classList.remove('idle'); wakeUi(); document.body.classList.add('show-bar');
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
-    if (document.fullscreenElement && !v.paused) $('#stage').classList.add('idle');
-    if (!v.paused && $('#tcIn').hidden && !Object.values(POPS).some((id) => !$('#' + id).hidden && !$('#' + id).classList.contains('adj')) && $('#settings').hidden && !S.side) { document.body.style.setProperty('--th', `${$('#transport').offsetHeight + 10}px`); document.body.classList.add('idle-ui'); }
+    if (document.fullscreenElement && !v.paused && !S.side && $('#popView').hidden && $('#findVeil').hidden) document.body.classList.add('idle');
+    if (!v.paused && $('#tcIn').hidden && !document.fullscreenElement && $('#popView').hidden && $('#findVeil').hidden && $('#settings').hidden && !S.side) { document.body.style.setProperty('--th', `${$('#transport').offsetHeight + 10}px`); document.body.classList.add('idle-ui'); }
     if (document.body.classList.contains('compact')) { document.body.classList.remove('show-bar'); if (!v.paused) document.body.classList.add('idle'); }
   }, S.idleSecs * 1000 + 200);
 });
@@ -1070,8 +1154,9 @@ function miniInfo() {
   $('#miniNext').disabled = !cur || queue.indexOf(cur.item) >= queue.length - 1;
 }
 function paintMini(tm, d, pct) {
-  $('#miniDone').style.width = `${pct * 100}%`;
-  if (cur) $('#miniTime').textContent = d ? `${fmtShort(tm)} / ${fmtShort(d)}` : fmtShort(tm);
+  fill(EL_miniDone, pct);
+  const text = d ? `${fmtShort(tm)} / ${fmtShort(d)}` : fmtShort(tm);
+  if (cur && $('#miniTime').textContent !== text) $('#miniTime').textContent = text;
 }
 // a small copy of the picture, a few times a second, for a film in the mini player
 function drawMiniPic() {
@@ -1122,6 +1207,7 @@ function showSnapDir() { $('#snapDirText').textContent = S.snapWhere === 'folder
 
 // ---------- The facts: everything the file says ----------
 function drawFacts() {
+  drawNow();
   const box = $('#facts');
   if (!cur) { box.innerHTML = `<div class="empty">${esc(t('Nothing open yet.'))}</div>`; return; }
   const i = cur.info, q = cur.item, vi = i.video, d = i.detail || { format: { tags: {} }, streams: [], chapters: [] };
@@ -1192,10 +1278,10 @@ function toast(html) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 5000);
 }
 // the segmented choices: which one is on comes from S (or the side tab)
-const MIRROR = { fitMode2: 'fitMode', subSize2: 'subSize' };
-const SEG_VAL = { sideTab: () => (S.side ? S.sideTab : ''), fitMode: () => S.fitMode, fitMode2: () => S.fitMode, subSize2: () => S.subSize, playQuality: () => String(S.playQuality), brawLook: () => S.brawLook, brawDecode: () => S.brawDecode, seqFps: () => String(S.seqFps), jumpSecs: () => String(S.jumpSecs), idleSecs: () => String(S.idleSecs), scopeKind: () => S.scopeKind, cmpMode: () => S.cmpMode };
+const SEG_VAL = { checkTab: () => S.sideTab, fitMode: () => S.fitMode, playQuality: () => String(S.playQuality), brawLook: () => S.brawLook, brawDecode: () => S.brawDecode, seqFps: () => String(S.seqFps), jumpSecs: () => String(S.jumpSecs), idleSecs: () => String(S.idleSecs), scopeKind: () => S.scopeKind, cmpMode: () => S.cmpMode };
 function placeLenses() {
   drawSetHead();
+  const put = [];
   for (const seg of $$('.seg')) {
     const id = seg.id;
     const val = SEG_VAL[id] ? SEG_VAL[id]() : String(S[id]);
@@ -1203,8 +1289,12 @@ function placeLenses() {
     if (!lens) { lens = document.createElement('span'); lens.className = 'lens'; seg.prepend(lens); }
     let on = null;
     for (const b of seg.querySelectorAll('button')) { b.classList.toggle('on', b.dataset.v === val); if (b.dataset.v === val) on = b; }
-    if (on && on.offsetWidth) { lens.style.left = `${on.offsetLeft}px`; lens.style.width = `${on.offsetWidth}px`; lens.hidden = false; } else lens.hidden = !on;
+    put.push([lens, on]);
   }
+  drawDots();
+  // every place is read first and written after, so the page is laid out once and not once for each choice
+  const at = put.map(([, on]) => (on ? [on.offsetLeft, on.offsetWidth] : null));
+  put.forEach(([lens, on], i) => { if (on && at[i][1]) { lens.style.left = `${at[i][0]}px`; lens.style.width = `${at[i][1]}px`; lens.hidden = false; } else lens.hidden = !on; });
   for (const [id, key] of [['speedChips', 'speed'], ['aspectChips', 'aspect'], ['zoomChips', 'zoom'], ['chanChips', 'chan']]) {
     for (const b of $(`#${id}`).querySelectorAll('button')) b.classList.toggle('on', +b.dataset.v === +S[key] || b.dataset.v === String(S[key]));
   }
@@ -1215,9 +1305,8 @@ for (const seg of $$('.seg')) {
     const b = e.target.closest('button[data-v]');
     if (!b) return;
     const val = b.dataset.v;
-    if (seg.id === 'sideTab') { if (S.side && S.sideTab === val) S.side = false; else { S.side = true; S.sideTab = val; } showSideTab(); showSide(); setTimeout(() => fitWindow(true), 30); }
-    else if (seg.id === 'fitMode' || seg.id === 'fitMode2') { S.fitMode = val; applyPicture(); }
-    else if (seg.id === 'subSize2') { S.subSize = val; applySubSize(); }
+    if (seg.id === 'checkTab') { S.checkTab = val; return openTab(val); }
+    else if (seg.id === 'fitMode') { S.fitMode = val; applyPicture(); }
     else if (seg.id === 'jumpSecs' || seg.id === 'idleSecs') { S[seg.id] = +val; }
     else if (seg.id === 'playQuality') { S.playQuality = +val; if (cur?.mode === 'transcode') { const at = pos(), p = !v.paused; startAt(main, at, p); } }
     else if (seg.id === 'brawDecode') { S.brawDecode = val; window.api.brawDecode(val); if (cur?.info?.braw) { const at = pos(), p = !v.paused; startAt(main, at, p); } }
@@ -1227,7 +1316,7 @@ for (const seg of $$('.seg')) {
     else if (seg.id === 'seqFps') { S.seqFps = +val; }
     else if (seg.id === 'subSize') { S.subSize = val; applySubSize(); }
     else if (seg.id === 'snapWhere') { S.snapWhere = val; if (val === 'folder') window.api.pickFolder().then((f) => { if (f) S.snapDir = f; else S.snapWhere = 'beside'; save(); showSnapDir(); placeLenses(); }); showSnapDir(); }
-    else { S[seg.id] = val; if (seg.id === 'lang') { applyLang(); showUpdate(); } }
+    else { S[seg.id] = val; if (seg.id === 'lang') { applyLang(); showUpdate(); } if (seg.id === 'look') { applyLook(); if (cur) drawWave(); } }
     save(); placeLenses();
   });
 }
@@ -1246,7 +1335,7 @@ function rawScaleOf(c) {
 function rawMaxH(c) { return c.info?.braw && c.info.video?.height ? Math.max(1, Math.round(c.info.video.height / rawScaleOf(c))) : +S.playQuality; }
 function showRawRes() {
   const b = $('#rawRes'), raw = !!main.cur?.info?.braw;
-  b.hidden = !raw;
+  b.hidden = !raw; setBody('raw', raw);
   if (raw) { const [v, l] = RAW_RES.find((x) => String(x[0]) === String(S.rawRes)) || RAW_RES[0]; b.textContent = t(l); b.classList.toggle('lit', v !== 1); }
 }
 $('#rawRes').addEventListener('click', () => {
@@ -1298,10 +1387,8 @@ $('#picSpeed').addEventListener('click', () => {
   setPicSpeed(list[(i + 1) % list.length]);
 });
 // a quarter turn at a press, beside the Picture button (Alex, 1 Nov: "I miss a button to turn the picture")
-$('#rotBtn').addEventListener('click', () => {
-  S.rot = (S.rot + 90) % 360; save(); applyPicture(); fitWindow(true);
-  for (const b of $('#rotChips').querySelectorAll('button')) if (!/flip/.test(b.dataset.v)) b.classList.toggle('on', +b.dataset.v === S.rot);
-});
+function turnPicture() { S.rot = (S.rot + 90) % 360; save(); applyPicture(); fitWindow(true); }
+$('#rotBtn').addEventListener('click', turnPicture);
 $('#rotChips').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-v]'); if (!b) return;
   if (b.dataset.v === 'flipH') S.flipH = !S.flipH; else if (b.dataset.v === 'flipV') S.flipV = !S.flipV; else S.rot = +b.dataset.v;
@@ -1310,39 +1397,96 @@ $('#rotChips').addEventListener('click', (e) => {
 $('#chanChips').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) { S.chan = b.dataset.v; save(); applyAudio(); } });
 $('#keepPitch').addEventListener('input', (e) => { S.keepPitch = e.target.checked; v.preservesPitch = S.keepPitch; save(); });
 $('#resume').addEventListener('input', (e) => { S.resume = e.target.checked; save(); });
-function showSideTab() { for (const [tab, id] of [['queue', 'queueBox'], ['info', 'infoBox'], ['adjust', 'adjustBox'], ['scopes', 'scopesBox'], ['notes', 'notesBox']]) $('#' + id).hidden = S.sideTab !== tab; if (S.sideTab === 'scopes') { drawGop(); drawScopeNow(); } if (S.sideTab === 'adjust') { drawDevices(); placeLenses(); } }
+// ---------- The six groups (Alex, 29 Dec: "a smart tidy-up of all the tools, grouped, without so many buttons, fresh") ----------
+// every tool lives in one group, and the groups stand by name in the rail: a press opens a group's panel, the same press or the × closes it.
+// Check is two pages, Info and Scopes. A dot on a group says that something in it is not as it comes (a speed, a loop, a LUT...).
+const PANELS = { queue: 'queueBox', play: 'playBox', picture: 'pictureBox', sound: 'soundBox', info: 'infoBox', scopes: 'scopesBox', notes: 'notesBox' };
+if (!PANELS[S.sideTab]) S.sideTab = S.sideTab === 'adjust' ? 'picture' : 'queue';
+const groupOf = (tab) => (tab === 'info' || tab === 'scopes' ? 'check' : tab);
+function showSideTab() {
+  for (const [tab, id] of Object.entries(PANELS)) $('#' + id).hidden = S.sideTab !== tab;
+  const group = groupOf(S.sideTab);
+  $('#checkTab').hidden = group !== 'check';
+  let on = null;
+  for (const b of $$('#sideTab button[data-v]')) { const is = S.side && b.dataset.v === group; b.classList.toggle('on', is); b.setAttribute('aria-expanded', is); if (b.dataset.v === group) { $('#sideTitle').textContent = b.querySelector('span').textContent; if (is) on = b; } }
+  const lens = $('#sideTab .lens');
+  lens.classList.toggle('on', !!on);
+  if (on) { lens.style.transform = `translateY(${on.offsetTop}px)`; lens.style.height = `${on.offsetHeight}px`; }
+  if (S.sideTab === 'scopes') { drawGop(); drawScopeNow(); paintLufs(); }
+  if (S.sideTab === 'sound') drawDevices();
+}
+function setSide(on) { S.side = on; save(); closePops(); showSideTab(); showSide(); placeLenses(); setTimeout(() => fitWindow(true), 30); }
+function openTab(tab) { S.sideTab = tab; if (groupOf(tab) === 'check') S.checkTab = tab; setSide(true); }
+$('#sideBtn').addEventListener('click', () => setSide(false));
+$('#sideTab').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  if (S.side && groupOf(S.sideTab) === b.dataset.v) return setSide(false);
+  openTab(b.dataset.v === 'check' ? S.checkTab : b.dataset.v);
+});
 function showSide() { setBody('no-side', !S.side); setTimeout(() => { drawWave(); placeLenses(); placeMask(); fitWindow(false); }, 0); }
+function drawDots() {
+  const on = {
+    play: [S.speed !== 1 && `${+S.speed.toFixed(2)}×`, S.loop && t('Loop'), (inPt != null || outPt != null) && t('In and out')],
+    picture: [S.fitMode !== 'contain' && t(S.fitMode === 'cover' ? 'Fill' : '1:1'), +S.aspect !== 0 && String(S.aspect), S.zoom !== 1 && `${S.zoom}×`, (S.rot !== 0 || S.flipH || S.flipV) && t('Turn'), (S.brightness !== 1 || S.contrast !== 1 || S.saturation !== 1) && t('Colour'), !!S.lutFile && 'LUT'],
+    sound: [S.chan !== 'stereo' && t('Hear'), S.audDelay !== 0 && t('Delay'), S.eq.some((x) => x) && t('Equalizer'), !!S.outDevice && t('Output')],
+  };
+  for (const [g, list] of Object.entries(on)) {
+    const b = $(`#sideTab button[data-v=${g}]`), what = list.filter(Boolean);
+    b.classList.toggle('lit', what.length > 0);
+    b.title = what.join(' · ');
+  }
+}
+// the file on screen, by name, in the top row; a press opens its facts
+function drawNow() {
+  $('#now').hidden = !cur;
+  if (!cur) return;
+  const vi = cur.info?.video;
+  $('#nowName').textContent = cur.info?.title || cur.item.name;
+  $('#nowFacts').textContent = (vi && hasPicture() ? [`${vi.width}×${vi.height}`, vi.fps ? `${+(+vi.fps).toFixed(3)} fps` : '', vi.codec] : [cur.info?.audio?.[0]?.codec]).filter(Boolean).join(' · ').toLowerCase();
+}
+$('#now').addEventListener('click', () => (S.side && S.sideTab === 'info' ? setSide(false) : openTab('info')));
 
-// the popovers: one at a time; a click outside closes
-const POPS = { speedBtn: 'popSpeed', subsBtn: 'popSubs', pictureBtn: 'popPicture', audioBtn: 'popAudio' };
-// a popover stands just over the button that opened it, inside the stage
-function placePop(p, b) {
-  const st = $('#stage').getBoundingClientRect(), r = b.getBoundingClientRect();
-  p.style.bottom = `${Math.round(st.bottom - r.top + 8)}px`;
-  // never past the top of the window: what does not fit scrolls inside it
-  p.style.maxHeight = `${Math.max(120, Math.round(r.top - 8 - 12))}px`;
-  const w = p.offsetWidth;
-  const left = Math.max(14, Math.min(st.width - w - 14, r.left + r.width / 2 - st.left - w / 2));
-  p.style.left = `${Math.round(left)}px`; p.style.right = 'auto';
+// the one popover left: the smaller windows, over its button
+function closePops() { $('#popView').hidden = true; $('#viewBtn').classList.remove('on'); }
+$('#viewBtn').addEventListener('click', (e) => { e.stopPropagation(); const open = $('#popView').hidden; closePops(); if (open) { $('#popView').hidden = false; $('#viewBtn').classList.add('on'); } });
+document.addEventListener('click', (e) => { if (!e.target.closest('#popView') || e.target.closest('.vw')) closePops(); });
+
+// ---------- Find a tool (Cmd/Ctrl+K): every tool by its name, in English or Greek, with its key ----------
+const pressed = (id) => () => $('#' + id).click();
+const TOOLS = [
+  ['List', 'Open files', '⌘/Ctrl O', () => openPick()], ['List', 'Open a web address', '⌘/Ctrl U', () => urlOpen(true)], ['List', 'Shuffle', '', pressed('shuffle')], ['List', 'Save the list as M3U', '', pressed('saveList')], ['List', 'Clear the list', '', pressed('clearQueue')],
+  ['Playing', 'Play or pause', 'Space', () => togglePlay()], ['Playing', 'Go to a timecode', 'G', () => askClock()], ['Playing', 'Loop', '⌘/Ctrl L', () => setLoop(!looping)], ['Playing', 'Speed', '[  ]', () => openTab('play')],
+  ['Playing', 'Normal speed', '\\', () => setSpeed(1)], ['Playing', 'Mark in', 'I', () => mark('in')], ['Playing', 'Mark out', 'O', () => mark('out')], ['Playing', 'Clear in and out', 'Alt X', () => clearMarks()], ['Playing', 'Play from in to out', '/', () => playRange()],
+  ['Playing', 'Previous file', '⌘/Ctrl ←', () => next(-1)], ['Playing', 'Next file', '⌘/Ctrl →', () => next(1)], ['Playing', 'Previous chapter', 'Page ↑', () => chapterStep(-1)], ['Playing', 'Next chapter', 'Page ↓', () => chapterStep(1)],
+  ['Picture', 'Save frame', '⌘/Ctrl Shift S', () => snapshot()], ['Picture', 'Turn 90°', 'R', () => turnPicture()], ['Picture', 'Aspect', '', () => openTab('picture')], ['Picture', 'Zoom', '', () => openTab('picture')], ['Picture', 'Mirror', '', () => $('#rotChips button[data-v=flipH]').click()],
+  ['Picture', 'Upside down', '', () => $('#rotChips button[data-v=flipV]').click()], ['Picture', 'Brightness', '', () => openTab('picture')], ['Picture', 'Contrast', '', () => openTab('picture')], ['Picture', 'Saturation', '', () => openTab('picture')],
+  ['Picture', 'Choose a LUT', '', pressed('lutPick')], ['Picture', 'Compare with a second file', '', pressed('cmpPick')], ['Picture', 'Reset the picture', '', pressed('pictureReset')], ['Picture', 'Subtitles on or off', 'S', () => toggleSubs()], ['Picture', 'Subtitle file…', '', pressed('subsFile')],
+  ['Sound', 'Sound on or off', 'M', () => setMuted(!S.muted)], ['Sound', 'Sound track', '', () => openTab('sound')], ['Sound', 'Hear: left, right, mono, centre', '', () => openTab('sound')], ['Sound', 'Sound delay', '', () => openTab('sound')], ['Sound', 'Output', '', () => openTab('sound')], ['Sound', 'Equalizer', '', () => openTab('sound')],
+  ['Check', 'Info', '', () => openTab('info')], ['Check', 'Copy the facts', '', pressed('copyInfo')], ['Check', 'Show in the folder', '', pressed('revealFile')], ['Check', 'Scopes', '', () => openTab('scopes')], ['Check', 'Meters and loudness', '', () => openTab('scopes')],
+  ['Check', 'GOP and bitrate', '', () => { openTab('scopes'); $('#scanBtn').click(); }], ['Check', 'QC report', '', () => { openTab('scopes'); $('#qcBtn').click(); }],
+  ['Notes', 'Add a marker', 'N', () => askMarker()], ['Notes', 'Rating', '1 … 5', () => openTab('notes')], ['Notes', 'Save the notes as CSV', '', pressed('notesCsv')], ['Notes', 'Save the markers as EDL', '', pressed('notesEdl')],
+  ['Window', 'Full screen', 'F', () => toggleFull()], ['Window', 'Mini player', '⌘/Ctrl Shift M', () => setMini(true)], ['Window', 'Only the picture', 'B', () => setCompact(true)], ['Window', 'Picture in picture', 'P', () => togglePip()],
+  ['Window', 'Settings', '⌘/Ctrl ,', () => setOpen(true)], ['Window', 'Keys', '', () => { setOpen(true); showPage('keys'); }],
+];
+const plain = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ');
+const keyFor = (k) => k.replace('⌘/Ctrl', platform === 'darwin' ? '⌘' : 'Ctrl');
+let findRows = [], findAt = 0;
+function findOpen(on) { $('#findVeil').hidden = !on; if (!on) return $('#findField').blur(); closePops(); $('#findField').value = ''; drawFind(); $('#findField').focus(); }
+function drawFind() {
+  const words = plain($('#findField').value).split(/\s+/).filter(Boolean);
+  findRows = TOOLS.filter(([g, n]) => { const all = plain(`${g} ${n} ${EL[g] || ''} ${EL[n] || ''}`); return words.every((w) => all.includes(w)); });
+  // a tool whose own name starts with what is typed comes first
+  if (words.length) findRows.sort((a, b) => (plain(t(b[1])).startsWith(words[0]) || plain(b[1]).startsWith(words[0])) - (plain(t(a[1])).startsWith(words[0]) || plain(a[1]).startsWith(words[0])));
+  findAt = 0;
+  let last = '';
+  $('#findList').innerHTML = findRows.map(([g, n, k], i) => { const head = !words.length && g !== last ? `<h4>${esc(t(g))}</h4>` : ''; last = g; return `${head}<button data-n="${i}" class="${i ? '' : 'on'}"><b>${esc(t(n))}</b>${words.length ? `<span>${esc(t(g))}</span>` : ''}${k ? `<kbd>${esc(keyFor(k))}</kbd>` : ''}</button>`; }).join('') || `<p>${esc(t('Nothing by that name.'))}</p>`;
+  $('#findList').scrollTop = 0;
 }
-// Picture and Sound live in the side's Adjust; full screen shows only the stage, so there they are popovers on it
-function dockAdjust() {
-  const full = !!document.fullscreenElement;
-  for (const id of ['popPicture', 'popAudio']) { const p = $('#' + id); p.className = full ? 'pop' : 'box adj'; p.hidden = full; p.removeAttribute('style'); (full ? $('#stage') : $('#adjust')).append(p); }
-  for (const b of ['pictureBtn', 'audioBtn']) $('#' + b).classList.remove('on');
-  placeLenses();
-}
-function closePops() { for (const id of Object.values(POPS)) if (!$('#' + id).classList.contains('adj')) $('#' + id).hidden = true; for (const b of Object.keys(POPS)) $('#' + b).classList.remove('on'); }
-for (const [btn, pop] of Object.entries(POPS)) {
-  $('#' + btn).addEventListener('click', (e) => {
-    e.stopPropagation();
-    const open = $('#' + pop).hidden;
-    closePops();
-    if (open) { $('#' + pop).hidden = false; $('#' + btn).classList.add('on'); placePop($('#' + pop), $('#' + btn)); if (pop === 'popAudio') drawDevices(); placeLenses(); }
-  });
-  $('#' + pop).addEventListener('click', (e) => e.stopPropagation());
-}
-document.addEventListener('click', (e) => { if (!e.target.closest('.pop')) closePops(); });
+function findMove(n) { if (!findRows.length) return; findAt = (findAt + n + findRows.length) % findRows.length; for (const b of $$('#findList button')) { const on = +b.dataset.n === findAt; b.classList.toggle('on', on); if (on) b.scrollIntoView({ block: 'nearest' }); } }
+function findGo(i) { const x = findRows[i]; if (!x) return; findOpen(false); x[3](); }
+$('#findBtn').addEventListener('click', () => findOpen(true));
+$('#findField').addEventListener('input', drawFind);
+$('#findVeil').addEventListener('click', (e) => { const b = e.target.closest('button[data-n]'); if (b) findGo(+b.dataset.n); else if (e.target.id === 'findVeil') findOpen(false); });
 
 const KEYS = [
   ['Space', 'Play, pause'], ['J  K  L', 'Back, forward, faster each press; K stops'], ['K + J / L', 'Hold K with J or L: one frame'],
@@ -1350,7 +1494,7 @@ const KEYS = [
   ['I  O', 'Mark in, mark out'], ['Shift I  O', 'Go to in, go to out'], ['Alt X', 'Clear in and out'], ['/', 'Play from in to out'],
   ['⌘/Ctrl L', 'Loop'], ['⌘/Ctrl ← →', 'Previous file, next file'], ['Page ↑ ↓', 'Previous chapter, next chapter'], ['↑ ↓', 'Volume up, down'], ['M', 'Sound on or off'],
   ['[  ]', 'Slower, faster'], ['\\', 'Normal speed'], ['S', 'Subtitles on or off'], ['F', 'Full screen'], ['B', 'Small bezel'], ['P', 'Picture in picture'], ['⌘/Ctrl Shift M', 'Mini player'],
-  ['⌘/Ctrl Shift S', 'Save the frame as a picture'], ['⌘/Ctrl O', 'Open files'], ['⌘/Ctrl U', 'Open a web address'], ['N', 'Add a marker'], ['G', 'Go to a timecode'], ['1 … 5', 'Rating 1 to 5'],
+  ['⌘/Ctrl Shift S', 'Save the frame as a picture'], ['⌘/Ctrl O', 'Open files'], ['⌘/Ctrl U', 'Open a web address'], ['N', 'Add a marker'], ['G', 'Go to a timecode'], ['R', 'Turn the picture 90°'], ['⌘/Ctrl K', 'Find a tool'], ['1 … 5', 'Rating 1 to 5'],
 ];
 function drawKeys() { $('#keysList').innerHTML = KEYS.map(([k, d]) => `<kbd>${esc(k)}</kbd><span>${esc(t(d))}</span>`).join(''); }
 
@@ -1360,11 +1504,16 @@ document.addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey;
   if (mod && e.key === ',') { e.preventDefault(); return setOpen($('#settings').hidden); }
   if (!$('#settings').hidden) { if (e.key === 'Escape') setOpen(false); return; }
+  if (!$('#findVeil').hidden) {
+    if (e.key === 'Escape') findOpen(false); else if (e.key === 'ArrowDown') { e.preventDefault(); findMove(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); findMove(-1); } else if (e.key === 'Enter') { e.preventDefault(); findGo(findAt); }
+    return;
+  }
   if (!$('#urlVeil').hidden) { if (e.key === 'Escape') urlOpen(false); if (e.key === 'Enter') urlGo(); return; }
   if (!$('#noteAsk').hidden) return;
   if (e.key === 'Escape') { closePops(); if (document.body.classList.contains('compact')) setCompact(false); if (document.body.classList.contains('mini')) setMini(false); return; }
   if (e.target.matches('input, select, textarea')) return;
   if (!mod && !e.altKey && (e.key === 'g' || e.key === 'G' || e.key === 'γ' || e.key === 'Γ')) { e.preventDefault(); return askClock(); }
+  if (mod && (e.key.toLowerCase() === 'k' || e.key === 'κ')) { e.preventDefault(); return findOpen(true); }
   if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); return openPick(); }
   if (mod && e.key.toLowerCase() === 'u') { e.preventDefault(); return urlOpen(true); }
   if (mod && e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); return snapshot(); }
@@ -1398,6 +1547,7 @@ document.addEventListener('keydown', (e) => {
   if (k === 'f') return toggleFull();
   if (k === 'b') return setCompact(!document.body.classList.contains('compact'));
   if (k === 'p') return togglePip();
+  if (k === 'r') return turnPicture();
   if (k === 'n') return askMarker();
   if (/^[1-5]$/.test(e.key)) return setRating(+e.key);
 });
@@ -1405,7 +1555,6 @@ document.addEventListener('keyup', (e) => { if (e.key.toLowerCase() === 'k') kDo
 
 // ---------- Buttons ----------
 const openPick = async () => add(await window.api.pickFiles(S.lang));
-$('#open').addEventListener('click', openPick);
 $('#browse').addEventListener('click', openPick);
 $('#addMore').addEventListener('click', async () => add(await window.api.pickFiles(S.lang), !cur));
 $('#clearQueue').addEventListener('click', () => { queue = queue.filter((q) => q === cur?.item); drawQueue(); });
@@ -1419,7 +1568,7 @@ $('#stepFwd').addEventListener('click', () => step(1));
 $('#markIn').addEventListener('click', () => mark('in'));
 $('#markOut').addEventListener('click', () => mark('out'));
 $('#clearIO').addEventListener('click', () => clearMarks());
-$('#loop').addEventListener('click', () => setLoop(!looping));
+$('#loop').addEventListener('input', (e) => setLoop(e.target.checked));
 $('#snap').addEventListener('click', snapshot);
 $('#full').addEventListener('click', toggleFull);
 $('#pip').addEventListener('click', togglePip);
@@ -1440,6 +1589,8 @@ $('#queue').addEventListener('click', (e) => {
 // a web address
 function urlOpen(on) { $('#urlVeil').hidden = !on; if (on) { $('#urlField').value = ''; $('#urlField').focus(); } }
 function urlGo() { const u = $('#urlField').value.trim(); if (!/^https?:\/\//i.test(u)) return; urlOpen(false); add([u]); }
+$('#prevFile').addEventListener('click', () => next(-1));
+$('#nextFile').addEventListener('click', () => next(1));
 $('#openUrl').addEventListener('click', () => urlOpen(true));
 $('#urlCancel').addEventListener('click', () => urlOpen(false));
 $('#urlGo').addEventListener('click', urlGo);
@@ -1558,9 +1709,6 @@ function drawSetHead() {
   const on = $('.set-item.on');
   if (!on) return;
   $('#setTitle').textContent = on.querySelector('span').textContent;
-  $('#val-general').textContent = S.lang === 'el' ? 'Ελληνικά' : 'English';
-  $('#val-playing').textContent = t({ tc: 'Timecode', time: 'Time', frames: 'Frames' }[S.clockMode] || '');
-  $('#val-frames').textContent = S.snapFormat.toUpperCase();
   const lens = $('#setList .list-lens');
   if (on.offsetHeight) { lens.style.transform = `translateY(${on.offsetTop}px)`; lens.style.height = `${on.offsetHeight}px`; lens.classList.add('on'); }
 }
@@ -1573,16 +1721,41 @@ $('#settings').addEventListener('click', (e) => { if (e.target.id === 'settings'
 
 // --- the sound's meters (sample peak per channel) and loudness (EBU R128, in src/lufs-worklet.js)
 let tap = null; // { analysers: [], data, worklet }
-const lufs = { m: [], s: [], all: [], peak: -Infinity, gateBlocks: [] };
+const lufs = { m: [], s: [], n: 0, peak: -Infinity, blocks: null, shorts: null };
+// the whole's loudness is kept as counts in steps of 0.02 LU (each with its power), so an hour of a film costs what its first minute does:
+// it used to go through every block since the start, ten times a second, and the picture stuttered more the longer it played
+const LU_FROM = -70, LU_STEP = 0.02, LU_N = 4500;
+const luHist = () => ({ n: new Uint32Array(LU_N), p: new Float64Array(LU_N) });
+const luOf = (p) => (p > 0 ? -0.691 + 10 * Math.log10(p) : -Infinity);
+const luAdd = (h, p) => { const l = luOf(p); if (l > LU_FROM) { const i = Math.min(LU_N - 1, Math.floor((l - LU_FROM) / LU_STEP)); h.n[i]++; h.p[i] += p; } };
+const luMean = (h, above) => { let n = 0, p = 0; for (let i = Math.max(0, Math.floor((above - LU_FROM) / LU_STEP)); i < LU_N; i++) if (h.n[i]) { n += h.n[i]; p += h.p[i]; } return n ? luOf(p / n) : -Infinity; };
+function luRange(h) {
+  const from = Math.max(0, Math.floor((luMean(h, LU_FROM) - 20 - LU_FROM) / LU_STEP));
+  let n = 0; for (let i = from; i < LU_N; i++) n += h.n[i];
+  if (!isFinite(n) || n < 2) return 0;
+  const nth = (k) => { let c = 0; for (let i = from; i < LU_N; i++) { c += h.n[i]; if (c > k) return i; } return LU_N - 1; };
+  return (nth(Math.floor(0.95 * (n - 1))) - nth(Math.floor(0.1 * (n - 1)))) * LU_STEP;
+}
+const avg = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+function lufsAdd(power) {
+  lufs.blocks ||= luHist(); lufs.shorts ||= luHist();
+  lufs.m.push(power); if (lufs.m.length > 4) lufs.m.shift();
+  lufs.s.push(power); if (lufs.s.length > 30) lufs.s.shift();
+  lufs.n++;
+  // integrated: 400 ms blocks over the whole; the range: a 3 s block every second
+  if (lufs.n >= 4) luAdd(lufs.blocks, avg(lufs.m));
+  if (lufs.n >= 30 && (lufs.n - 30) % 10 === 0) luAdd(lufs.shorts, avg(lufs.s));
+}
+// the scopes are on screen: only then are they drawn and the sound's meters read
+const scopesOn = () => S.side && S.sideTab === 'scopes' && !document.hidden && !document.body.classList.contains('mini') && !document.body.classList.contains('compact');
 async function tapAudio() {
   if (!audio || tap) return;
   const { ctx, src, N } = audio;
   const splitter = ctx.createChannelSplitter(N);
-  src.connect(splitter);
   const analysers = [];
   const sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
   for (let c = 0; c < N; c++) { const a = ctx.createAnalyser(); a.fftSize = 1024; splitter.connect(a, c); a.connect(sink); analysers.push(a); }
-  tap = { analysers, data: new Float32Array(1024), worklet: null };
+  tap = { analysers, splitter, on: false, data: new Float32Array(1024), worklet: null };
   try {
     await ctx.audioWorklet.addModule('lufs-worklet.js');
     const node = new AudioWorkletNode(ctx, 'lufs', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers' });
@@ -1595,33 +1768,18 @@ async function tapAudio() {
 // a 100 ms block from the worklet: mean square per channel (K-weighted) and sample peaks
 function onLufsBlock({ ms, peak }) {
   if (v.paused) return;
-  const power = ms.reduce((a, b) => a + b, 0);
-  lufs.m.push(power); if (lufs.m.length > 4) lufs.m.shift();
-  lufs.s.push(power); if (lufs.s.length > 30) lufs.s.shift();
-  lufs.all.push(power); if (lufs.all.length > 36000) lufs.all.shift();
-  lufs.peak = Math.max(lufs.peak, ...peak.map((x) => 20 * Math.log10(x || 1e-9)));
-  const L = (arr) => { const p = arr.reduce((a, b) => a + b, 0) / (arr.length || 1); return p > 0 ? -0.691 + 10 * Math.log10(p) : -Infinity; };
-  const M = L(lufs.m), Sv = L(lufs.s);
-  // integrated: 400 ms blocks over the whole, gated at −70 LUFS and then 10 LU under the ungated mean
-  let I = -Infinity, LRA = 0;
-  if (lufs.all.length >= 4) {
-    const blocks = [];
-    for (let i = 3; i < lufs.all.length; i++) { const p = (lufs.all[i] + lufs.all[i - 1] + lufs.all[i - 2] + lufs.all[i - 3]) / 4; if (p > 0) blocks.push(-0.691 + 10 * Math.log10(p)); }
-    const abs = blocks.filter((x) => x > -70);
-    if (abs.length) {
-      const mean = (xs) => -0.691 + 10 * Math.log10(xs.reduce((a, x) => a + Math.pow(10, (x + 0.691) / 10), 0) / xs.length);
-      const rel = mean(abs) - 10;
-      const kept = abs.filter((x) => x > rel);
-      if (kept.length) I = mean(kept);
-      // the range: the 3 s blocks between the 10th and the 95th percentile, gated at −20 under the mean
-      const shorts = []; for (let i = 29; i < lufs.all.length; i += 10) { let p = 0; for (let j = i - 29; j <= i; j++) p += lufs.all[j]; p /= 30; if (p > 0) shorts.push(-0.691 + 10 * Math.log10(p)); }
-      const sa = shorts.filter((x) => x > -70); if (sa.length > 1) { const r = mean(sa) - 20; const g = sa.filter((x) => x > r).sort((a, b) => a - b); if (g.length > 1) LRA = g[Math.floor(0.95 * (g.length - 1))] - g[Math.floor(0.1 * (g.length - 1))]; }
-    }
-  }
-  const f = (x) => (isFinite(x) && x > -90 ? x.toFixed(1) : '−∞');
-  $('#lufsM').textContent = f(M); $('#lufsS').textContent = f(Sv); $('#lufsI').textContent = f(I); $('#lufsR').textContent = LRA.toFixed(1); $('#lufsP').textContent = f(lufs.peak);
+  lufsAdd(ms.reduce((a, b) => a + b, 0));
+  for (const x of peak) { const db = 20 * Math.log10(x || 1e-9); if (db > lufs.peak) lufs.peak = db; }
+  if (scopesOn()) paintLufs(lufs.n % 5 === 0);
 }
-function resetLufs() { lufs.m = []; lufs.s = []; lufs.all = []; lufs.peak = -Infinity; for (const id of ['lufsM', 'lufsS', 'lufsI', 'lufsP']) $('#' + id).textContent = '−∞'; $('#lufsR').textContent = '0'; }
+function paintLufs(whole = true) {
+  const f = (x) => (isFinite(x) && x > -90 ? x.toFixed(1) : '−∞');
+  $('#lufsM').textContent = f(luOf(avg(lufs.m))); $('#lufsS').textContent = f(luOf(avg(lufs.s))); $('#lufsP').textContent = f(lufs.peak);
+  if (!whole || !lufs.blocks) return;
+  // the gate: −70 LUFS, then 10 LU under the ungated mean
+  $('#lufsI').textContent = f(luMean(lufs.blocks, luMean(lufs.blocks, LU_FROM) - 10)); $('#lufsR').textContent = luRange(lufs.shorts).toFixed(1);
+}
+function resetLufs() { lufs.m = []; lufs.s = []; lufs.n = 0; lufs.blocks = lufs.shorts = null; lufs.peak = -Infinity; for (const id of ['lufsM', 'lufsS', 'lufsI', 'lufsP']) $('#' + id).textContent = '−∞'; $('#lufsR').textContent = '0'; }
 $('#lufsReset').addEventListener('click', resetLufs);
 const CH_NAMES = ['L', 'R', 'C', 'LFE', 'Ls', 'Rs'];
 const peakHold = [];
@@ -1631,7 +1789,9 @@ function drawMeters() {
   $('#meters').innerHTML = [...Array(n)].map((_, c) => `<div class="meter" data-c="${c}"><small>${n === 1 ? 'M' : CH_NAMES[c]}</small><div class="bar"><div class="lvl"></div><div class="pk"></div></div><b>−∞</b></div>`).join('');
 }
 function paintMeters() {
-  if (!tap || !cur || $('#scopesBox').hidden) return;
+  const on = !!cur && scopesOn();
+  if (tap && tap.on !== on) { tap.on = on; if (on) audio.src.connect(tap.splitter); else audio.src.disconnect(tap.splitter); }
+  if (!tap || !on) return;
   const rows = $$('#meters .meter');
   for (const row of rows) {
     const c = +row.dataset.c;
@@ -1641,7 +1801,7 @@ function paintMeters() {
     const db = 20 * Math.log10(peak || 1e-6);
     const pct = Math.max(0, Math.min(100, (db + 60) / 60 * 100));
     peakHold[c] = Math.max(pct, (peakHold[c] || 0) - 0.6);
-    row.querySelector('.lvl').style.width = `${pct}%`;
+    row.querySelector('.lvl').style.transform = `scaleX(${(pct / 100).toFixed(3)})`;
     row.querySelector('.pk').style.left = `${peakHold[c]}%`;
     row.querySelector('b').textContent = db > -60 ? db.toFixed(1) : '−∞';
     row.classList.toggle('clip', db > -0.3);
@@ -1650,27 +1810,28 @@ function paintMeters() {
 
 // --- the picture's scopes, from a small copy of the frame on screen
 const scopeSrc = document.createElement('canvas'); scopeSrc.width = 192; scopeSrc.height = 108;
-let scopeBusy = false;
+let scopeBusy = false, scopeAt = -1, scopeImg = null;
 function drawScopeNow() {
-  if ($('#scopesBox').hidden || S.scopeKind === 'off' || !cur || !hasPicture() || !v.videoWidth) return;
-  const g = scopeSrc.getContext('2d', { willReadFrequently: true });
+  if (!scopesOn() || S.scopeKind === 'off' || !cur || !hasPicture() || !v.videoWidth) return;
+  const g = scopeSrc.getContext('2d', { willReadFrequently: false }); // the graphics card makes the small copy; only that comes back
   try { g.drawImage(v, 0, 0, scopeSrc.width, scopeSrc.height); } catch { return; }
   const px = g.getImageData(0, 0, scopeSrc.width, scopeSrc.height).data;
   const c = $('#scope'); const W = c.width, H = c.height; const o = c.getContext('2d');
   o.fillStyle = '#0b0c0f'; o.fillRect(0, 0, W, H);
   const sw = scopeSrc.width, sh = scopeSrc.height;
   if (S.scopeKind === 'waveform' || S.scopeKind === 'parade') {
-    const img = o.createImageData(W, H); const d = img.data;
+    if (scopeImg?.width === W && scopeImg.height === H) scopeImg.data.fill(0); else scopeImg = o.createImageData(W, H);
+    const img = scopeImg, d = img.data;
     const cols = S.scopeKind === 'parade' ? 3 : 1;
-    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
-      const i = (y * sw + x) * 4; const r = px[i], gg = px[i + 1], b = px[i + 2];
-      const vals = cols === 1 ? [0.2126 * r + 0.7152 * gg + 0.0722 * b] : [r, gg, b];
-      for (let k = 0; k < cols; k++) {
-        const X = Math.floor((x / sw) * (W / cols) + k * (W / cols)); const Y = H - 1 - Math.floor((vals[k] / 255) * (H - 1));
-        const j = (Y * W + X) * 4;
-        if (cols === 1) { d[j] = Math.min(255, d[j] + 40); d[j + 1] = Math.min(255, d[j + 1] + 70); d[j + 2] = Math.min(255, d[j + 2] + 40); }
-        else { d[j + k] = Math.min(255, d[j + k] + 60); }
-        d[j + 3] = 255;
+    const wide = W / cols;
+    for (let y = 0, i = 0; y < sh; y++) for (let x = 0; x < sw; x++, i += 4) {
+      const X = Math.floor((x / sw) * wide);
+      if (cols === 1) {
+        const j = ((H - 1 - Math.floor(((0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255) * (H - 1))) * W + X) * 4;
+        d[j] += 40; d[j + 1] += 70; d[j + 2] += 40; d[j + 3] = 255; // a clamped array: it stops at 255 by itself
+      } else for (let k = 0; k < 3; k++) {
+        const j = ((H - 1 - Math.floor((px[i + k] / 255) * (H - 1))) * W + Math.floor(X + k * wide)) * 4;
+        d[j + k] += 60; d[j + 3] = 255;
       }
     }
     o.putImageData(img, 0, 0);
@@ -1678,7 +1839,8 @@ function drawScopeNow() {
     for (const lvl of [0, 0.25, 0.5, 0.75, 1]) { const y = Math.round(H - 1 - lvl * (H - 1)) + 0.5; o.beginPath(); o.moveTo(0, y); o.lineTo(W, y); o.stroke(); }
     o.fillStyle = 'rgba(255,255,255,.5)'; o.font = '9px ui-monospace, Menlo, monospace'; o.fillText('100', 3, 10); o.fillText('0', 3, H - 3);
   } else if (S.scopeKind === 'vector') {
-    const img = o.createImageData(W, H); const d = img.data; const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 4;
+    if (scopeImg?.width === W && scopeImg.height === H) scopeImg.data.fill(0); else scopeImg = o.createImageData(W, H);
+    const img = scopeImg, d = img.data; const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 4;
     for (let i = 0; i < px.length; i += 4) {
       const r = px[i] / 255, gg = px[i + 1] / 255, b = px[i + 2] / 255;
       const cb = -0.1146 * r - 0.3854 * gg + 0.5 * b, cr = 0.5 * r - 0.4542 * gg - 0.0458 * b;
@@ -1703,7 +1865,10 @@ function drawScopeNow() {
     o.globalCompositeOperation = 'source-over';
   }
 }
-setInterval(() => { if (!v.paused || scopeBusy === false) { drawScopeNow(); scopeBusy = true; } paintMeters(); }, 100);
+setInterval(() => {
+  if (scopesOn() && (scopeBusy === false || (!v.paused && shownTime !== scopeAt))) { scopeAt = shownTime; drawScopeNow(); scopeBusy = true; }
+  paintMeters();
+}, 100);
 v.addEventListener('seeked', () => { scopeBusy = false; });
 
 // --- the GOP strip, the bitrate and the keyframes on the bar, from the packets read once
@@ -1745,13 +1910,22 @@ function drawGop() {
   o.fillStyle = '#fff'; o.fillRect(W / 2 - 1, 0, 2, H);
   // the bitrate over the whole file, one bar a second
   const d = duration() || pk.t[pk.t.length - 1] || 1;
+  // the bars are made once for each file; while it plays only the line over them moves
+  if (rateOf !== pk) { rateOf = pk; drawRate(pk, d, b.width, b.height); }
+  ob.drawImage(ratePic, 0, 0);
+  ob.fillStyle = '#ff3b30'; ob.fillRect((shownTime / d) * b.width - 1, 0, 2, b.height);
+}
+let rateOf = null;
+const ratePic = document.createElement('canvas');
+function drawRate(pk, d, W, H) {
+  ratePic.width = W; ratePic.height = H;
+  const ob = ratePic.getContext('2d'), b = ratePic;
   const bins = Math.min(b.width, Math.ceil(d));
   const kb = new Float64Array(bins);
   for (let i = 0; i < pk.t.length; i++) { const k = Math.min(bins - 1, Math.floor((pk.t[i] / d) * bins)); kb[k] += pk.s[i] * 8 / 1000 / (d / bins); }
   const max = Math.max(...kb) || 1;
   ob.fillStyle = 'rgba(255,255,255,.45)';
   for (let k = 0; k < bins; k++) { const h = (kb[k] / max) * (b.height - 12); ob.fillRect((k / bins) * b.width, b.height - h, Math.max(1, b.width / bins), h); }
-  ob.fillStyle = '#ff3b30'; ob.fillRect((shownTime / d) * b.width - 1, 0, 2, b.height);
   ob.fillStyle = 'rgba(255,255,255,.6)'; ob.font = '9px ui-monospace, Menlo, monospace'; ob.fillText(`${(max / 1000).toFixed(1)} Mb/s`, 3, 10);
 }
 function lowerBound(arr, x) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < x) lo = m + 1; else hi = m; } return lo; }
@@ -1767,8 +1941,8 @@ function drawKeyTicks() {
 }
 $('#keyTicks').addEventListener('input', (e) => { S.keyTicks = e.target.checked; save(); drawKeyTicks(); });
 $('#keyTicks').checked = S.keyTicks;
-setInterval(() => { if (!$('#scopesBox').hidden && packetsOf && !v.paused) drawGop(); }, 200);
-v.addEventListener('seeked', () => { if (!$('#scopesBox').hidden) drawGop(); });
+setInterval(() => { if (packetsOf && !v.paused && scopesOn()) drawGop(); }, 200);
+v.addEventListener('seeked', () => { if (scopesOn()) drawGop(); });
 
 // --- the QC report: ffmpeg's checks on the whole file, with the loudness, and what the packets say
 let qcOf = null, qcRunning = false;
@@ -1853,6 +2027,7 @@ $('#marks').addEventListener('click', (e) => {
   const del = e.target.closest('[data-del]'); if (del) { n.marks.splice(+del.dataset.del, 1); saveNotes(); drawNotes(); }
 });
 $('#marks').addEventListener('input', (e) => { const n = noteOf(); const i = e.target.dataset.i; if (n && i != null) { n.marks[+i].text = e.target.value; saveNotes(); } });
+$('#addMark').addEventListener('click', () => askMarker());
 $('#notesClear').addEventListener('click', () => { const n = noteOf(); if (!n) return; n.marks = []; n.rating = 0; saveNotes(); drawNotes(); });
 const csvCell = (x) => `"${String(x ?? '').replace(/"/g, '""')}"`;
 $('#notesCsv').addEventListener('click', async () => {
@@ -1928,7 +2103,6 @@ function applyLut() {
   $('#lutName').textContent = lutCur ? lutCur.name : '';
   $('#lutOff').hidden = !lutCur; $('#lutMixRow').hidden = !lutCur;
   $('#lutMix').value = S.lutMix; $('#lutMix').style.setProperty('--p', `${S.lutMix * 100}%`);
-  $('#pictureBtn').classList.toggle('lit', $('#pictureBtn').classList.contains('lit') || !!lutCur);
   if (on) { glc.style.transform = v.style.transform; glc.style.filter = v.style.filter; glc.style.objectFit = S.fitMode; drawLutFrame(); }
 }
 function drawLutFrame() {
@@ -1974,12 +2148,14 @@ function syncB(hard = false) {
   if (!B.cur) return;
   const want = Math.max(0, pos() + B.offset);
   // while B is still on its way to a frame it is left to arrive: asked again every time, a heavy file never showed one
-  if (hard || (!B.v.seeking && Math.abs(B.v.currentTime - want) > 0.06)) {
+  const off = want - B.v.currentTime, playing = !v.paused && !B.v.paused;
+  if (hard || (!B.v.seeking && Math.abs(off) > (playing ? 0.5 : 0.06))) {
     B.v.currentTime = want;
     if (B.mse) for (const P of Object.values(B.mse.parts)) if (!rangeAt(P.sb, want, 0)) feed(B, P, want);
   }
   if (!v.paused && B.v.paused) B.v.play().catch(() => {}); else if (v.paused && !B.v.paused) B.v.pause();
-  B.v.playbackRate = v.playbackRate;
+  // a small drift is caught up by playing a touch faster or slower: a jump every time made it stutter
+  B.v.playbackRate = v.playbackRate * (playing && !hard && Math.abs(off) > 0.02 && Math.abs(off) <= 0.5 ? 1 + Math.max(-0.15, Math.min(0.15, off)) : 1);
 }
 setInterval(() => { if (B.cur) syncB(false); }, 300);
 v.addEventListener('play', () => syncB(true)); v.addEventListener('pause', () => syncB(true));
@@ -1993,15 +2169,14 @@ $('#cmp').addEventListener('pointermove', (e) => { if (!wiping) return; const r 
 $('#cmp').addEventListener('pointerup', () => { wiping = false; });
 
 // ---------- Start ----------
-window.api.platform().then((p) => { platform = p; document.body.classList.add(p); });
+window.api.platform().then((p) => { platform = p; document.body.classList.add(p); $('#findKey').textContent = p === 'darwin' ? '⌘K' : 'Ctrl K'; for (const k of $$('.vw kbd')) k.textContent = keyFor(k.textContent); });
 setBody('empty', true);
 $('#screen').classList.add('blank');
 if (S.startVolume === 'full') S.volume = 1;
 setVolume(S.volume);
 setMuted(S.muted);
 v.preservesPitch = S.keepPitch;
-$('#keepPitch').checked = $('#keepPitch2').checked = S.keepPitch;
-$('#keepPitch2').addEventListener('input', (e) => { S.keepPitch = e.target.checked; $('#keepPitch').checked = S.keepPitch; v.preservesPitch = S.keepPitch; save(); });
+$('#keepPitch').checked = S.keepPitch;
 $('#resume').checked = S.resume;
 for (const [id, key] of [['keepQueue', 'keepQueue'], ['autoplayOpen', 'autoplayOpen'], ['keepLook', 'keepLook'], ['keepSound', 'keepSound'], ['subAuto', 'subAuto'], ['bezelTop', 'bezelTop']]) {
   $('#' + id).checked = S[key];
@@ -2009,7 +2184,7 @@ for (const [id, key] of [['keepQueue', 'keepQueue'], ['autoplayOpen', 'autoplayO
 }
 $('#subLang').value = S.subLang; $('#subLang').addEventListener('input', (e) => { S.subLang = e.target.value.trim().toLowerCase(); save(); });
 setLoop(S.loop);
-$('#followPic').checked = $('#followPic2').checked = S.followPic;
+$('#followPic2').checked = S.followPic;
 $('#onTop').checked = S.onTop; if (S.onTop) window.api.onTop(true);
 $('#bzTop').classList.toggle('on', S.onTop);
 setSpeed(S.speed);
@@ -2024,6 +2199,5 @@ drawFacts();
 // the queue from last time, not playing by itself
 queue = S.keepQueue ? fetchStore('queue', []).filter((q) => q && q.file) : [];
 if (queue.length) { drawQueue(); probeQueue(); }
-window.addEventListener('resize', placeLenses);
 if (S.lutFile) window.api.readLut(S.lutFile).then((r) => { if (r.lut) setLut(r); });
 drawMeters(); drawNotes();

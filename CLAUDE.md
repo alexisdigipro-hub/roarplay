@@ -67,6 +67,18 @@ goes through `t()` or a data-i18n attribute and gets its Greek.
   The mini player: body.mini, #mini, renderer.js setMini, main.js 'mini' and the 'resized' -> want-mini below 480 x 300.
 - 0.8.0 (28 Dec): one row under the picture; Picture and Sound live in the side's Adjust (popovers only in full screen, dockAdjust); side
   closed and playing, the picture takes the whole window; the clock takes a typed timecode (G). This replaces 0.7.0's second row.
+- 1.0.0 (Alex, 29 Dec: "a very smart tidy-up, everything grouped, without so many buttons, fresh, more 2027", Settings too): the row under
+  the picture is only clock, frame back, play, frame on, volume, #viewBtn (#popView: mini, only the picture, picture in picture), full screen,
+  and on camera RAW #picSpeed and #rawRes (body.raw). Every other tool lives in one of the six groups of the rail (#sideTab: queue, play,
+  picture, sound, check, notes; PANELS, openTab, setSide), whose panel (.side) opens beside the picture; drawDots() marks a group that is not as
+  it starts. **A new tool goes into its group's panel and into TOOLS (Find, Cmd/Ctrl+K) with its Greek; never a new button in the row.** Settings
+  are six pages named as the groups; what has a control in a panel is not repeated there. Full screen is the whole page (body.full, body.idle).
+  Its styles are the last block of styles.css ("1.0"). This replaces what 0.6.0 to 0.9.0 say of rows, tabs, Adjust and #sideBtn's place.
+- 0.9.0 (29 Dec): two looks, Settings > General > Look (S.look, html[data-look], applyLook): Graphite and EditPanel (src/theme-panel.css only). Anything new must look right in both. The side opens and closes with #sideBtn (setSide), or a press on the tab that is on.
+- Light (Alex, 29 Dec: "make it much lighter, it must not stutter"): the page draws per film frame (watchFrames), never in an endless
+  requestAnimationFrame; what moves while playing moves by transform (put / fill); no backdrop blur anywhere; scopes and meters work only when scopesOn();
+  the list is patched row by row (drawQueue); loudness is a histogram (lufsAdd); camera readers write straight into ffmpeg, never through main.js;
+  what stands in the window's store is bounded by bytes (aheadOf / behindOf) and a piece is never dropped (append).
 - Slow motion (Alex, 3 Dec, 0.7.1): only camera RAW clips; #picSpeed sets info.braw.k, fps = fps0 × k, so picture, bar
   and length are k times shorter while the real-time sound stays; timecode counts at fps0 (braw.fps0).
 - Licences (Alex, 3 Dec): licenses/EULA.txt (RoarPlay's own terms, which the RED SDK licence requires: no redistribution, no reverse engineering, ownership kept by us and our suppliers, no warranty, limited liability, other RED software under its own licence) and licenses/NOTICES.txt (FFmpeg, Blackmagic RAW, RED R3D, Electron, Jost) ship in Resources/licenses with ffmpeg.txt. Never publish the RED SDK licence text (it is confidential) and never market RoarPlay with RED's or Blackmagic's names.

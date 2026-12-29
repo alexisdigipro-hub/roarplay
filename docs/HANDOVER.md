@@ -1,6 +1,22 @@
-# RoarPlay · where we stopped (28 Dec 2026)
+# RoarPlay · where we stopped (29 Dec 2026)
 
 Start a new session by reading this, CLAUDE.md and README.md. Talk to Alex in Greek, friendly and concrete, no em dashes.
+
+## 1.0.0 (29 Dec 2026; Alex: "put the update out when you finish"; 0.9.0 goes out inside it, it was never released alone)
+- The new arrangement: one light row, six groups in a rail with one panel each, Find a tool (Cmd/Ctrl+K), Settings in six pages. No tool
+  and no setting was lost (the ids of 0.9.0 and 1.0.0 were compared); pitch, subtitle size, fit and the output device were in two places
+  and are now only in the player.
+- After a release: new pictures and words for themadlions.com/lab/roarplay/ and roarstars.com (they show 0.9).
+
+## 0.9.0 (29 Dec 2026, released inside 1.0.0)
+- The EditPanel look (Settings > General > Look), after the plugin's panel.
+- The side has its own button at the end of the top row (Alex: "the right panel does not close?"); a press on the lit tab still closes it.
+- Much lighter. Measured in Electron on Linux without a graphics card, 0.8.0 against 0.9.0: screen refreshes while playing 21 -> 60 a
+  second, film frames dropped in 6 s 43 -> 0; scrolling the list while 400 files are read 15 -> 60; ffmpegs started by one drag on
+  the bar 82 -> 0 to 2; a stand-in 4K camera RAW clip played 2.5 s -> 7.9 s of 10, the app's own process 84% -> 2%.
+- Found and fixed on the way: a jump to a fraction of a second before what had come could stay loading for ever; a piece of a
+  heavy film was dropped when the window's store was full; the end of a film could be missed.
+- Not seen on a real Mac or Windows. After a release: one BRAW, one R3D, one ProRes on Alex's Mac.
 
 ## 0.8.0 (28 Dec 2026, from the service's proposals; Alex: "fix them all")
 - One row under the picture: clock, keys, then loop, speed, subtitles, turn, (Slow motion, RAW size), save frame, sound,

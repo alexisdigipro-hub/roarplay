@@ -155,17 +155,23 @@ function playStream(s) {
   let proc = null;
   const run = (hw) => {
     const args = media.streamArgs(s.file, s.info, s.mode, s.start, { track: s.track, hw, part: s.part, maxH: s.maxH });
-    const p = spawn(media.ffmpegPath(), args, { windowsHide: true });
-    proc = p;
-    running.set(s.id, p);
-    let got = false, err = '';
-    // a BRAW or R3D clip: the camera maker's reader decodes, its frames or its sound go into this ffmpeg's stdin
+    // a BRAW or R3D clip: the camera maker's reader decodes, its frames or its sound go straight into this ffmpeg. They used to
+    // pass through the app itself (hundreds of MB a second in 4K), which held the window up while it played (Alex, 29 Dec)
+    let r = null;
     if (s.info.braw) {
       const src = media.brawSource(s.file, s.info, s.part, s.start, s.maxH);
       // a Mac whose GPU could not hand the picture back once is not asked again (each try costs a seek its start)
-      const r = spawn(media.readerPath(s.info), src.cmd, { windowsHide: true, env: noMetal || brawCpu ? { ...process.env, ROARPLAY_BRAW_CPU: '1' } : process.env });
-      r.stdout.pipe(p.stdin);
-      r.stdout.on('error', () => {}); p.stdin.on('error', () => {});
+      r = spawn(media.readerPath(s.info), src.cmd, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: noMetal || brawCpu ? { ...process.env, ROARPLAY_BRAW_CPU: '1' } : process.env });
+      r.on('error', () => {});
+    }
+    const direct = !!r?.stdout && process.platform !== 'win32';
+    const p = spawn(media.ffmpegPath(), args, { windowsHide: true, stdio: [direct ? r.stdout : 'pipe', 'pipe', 'pipe'] });
+    proc = p;
+    running.set(s.id, p);
+    let got = false, err = '';
+    if (r) {
+      if (direct) r.stdout.destroy(); // ours is closed: the two talk to each other, and each sees the other go
+      else { r.stdout.pipe(p.stdin); r.stdout.on('error', () => {}); p.stdin.on('error', () => {}); }
       r.stderr.on('data', (d) => { if (/Metal gave no picture|Metal could not/.test(d)) noMetal = true; err = (err + d).slice(-2000); });
       p.on('close', () => { try { r.kill('SIGKILL'); } catch {} });
       p.reader = r;
@@ -402,6 +408,10 @@ ipcMain.handle('copy', (_e, text) => clipboard.writeText(String(text || '')));
 
 // the window takes the picture's shape (Alex, 31 Oct): `extra` is what the window holds around the picture (the top
 // row, the transport, the side, the paddings), so the picture itself keeps `ratio` while the window is resized by hand
+// Windows draws its own three buttons over the top row: they take the look's colour
+ipcMain.handle('look', (_e, look) => {
+  if (process.platform !== 'darwin' && win && !win.isDestroyed()) win.setTitleBarOverlay({ color: look === 'panel' ? '#1b2027' : '#2b3038', symbolColor: '#eef0f3', height: 58 });
+});
 ipcMain.handle('fit', (_e, { ratio, extra, resize }) => {
   if (!win) return;
   if (!ratio || miniOn) { win.setAspectRatio(0); return; }
