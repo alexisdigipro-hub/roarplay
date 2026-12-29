@@ -402,6 +402,10 @@ ipcMain.handle('copy', (_e, text) => clipboard.writeText(String(text || '')));
 
 // the window takes the picture's shape (Alex, 31 Oct): `extra` is what the window holds around the picture (the top
 // row, the transport, the side, the paddings), so the picture itself keeps `ratio` while the window is resized by hand
+// Windows draws its own three buttons over the top row: they take the look's colour
+ipcMain.handle('look', (_e, look) => {
+  if (process.platform !== 'darwin' && win && !win.isDestroyed()) win.setTitleBarOverlay({ color: look === 'panel' ? '#1b2027' : '#2b3038', symbolColor: '#eef0f3', height: 58 });
+});
 ipcMain.handle('fit', (_e, { ratio, extra, resize }) => {
   if (!win) return;
   if (!ratio || miniOn) { win.setAspectRatio(0); return; }

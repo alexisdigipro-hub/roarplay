@@ -5,6 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data: blob:; media-src 'self' file: blob: rp:; connect-src 'self' rp:; style-src 'self' 'unsafe-inline'" />
   <title>RoarPlay</title>
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="theme-panel.css" />
 </head>
 <!-- English is the key of every text; the Greek is in renderer.js (EL). data-i18n: text, data-i18n-html: HTML,
      data-i18n-label: aria-label and title. The queue, the info, the clock and the popovers are drawn by renderer.js. -->
@@ -275,6 +276,12 @@
           <h4 class="set-sub" data-i18n>Language</h4>
           <div class="set-group">
             <div class="set-row"><span><span data-i18n>The words of the app</span></span><div class="seg" id="lang"><button data-v="en">English</button><button data-v="el">Ελληνικά</button></div></div>
+          </div>
+        </section>
+        <section class="set-sec">
+          <h4 class="set-sub" data-i18n>Look</h4>
+          <div class="set-group">
+            <div class="set-row"><span><span data-i18n>The look of the app</span></span><div class="seg" id="look"><button data-v="graphite">Graphite</button><button data-v="panel">EditPanel</button></div></div>
           </div>
         </section>
         <section class="set-sec">

@@ -5,7 +5,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 
 // ---------- Settings, kept on this computer ----------
 const DEFAULTS = {
-  lang: 'en', autoUpdate: true, atEnd: 'next', clockMode: 'tc', volume: 1, muted: false, side: false, sideTab: 'queue', loop: false, mini: false,
+  lang: 'en', look: 'graphite', autoUpdate: true, atEnd: 'next', clockMode: 'tc', volume: 1, muted: false, side: false, sideTab: 'queue', loop: false, mini: false,
   speed: 1, keepPitch: true, subSize: 'm', subDelay: 0, subOn: true,
   fitMode: 'contain', aspect: 0, zoom: 1, rot: 0, flipH: false, flipV: false, brightness: 1, contrast: 1, saturation: 1, followPic: true, onTop: false,
   playQuality: 1080, rawRes: 'auto', brawLook: '709', brawDecode: 'gpu', seqFps: 24, resume: true, snapFormat: 'png', snapWhere: 'beside', snapDir: '',
@@ -20,6 +20,9 @@ let compactBefore = null;
 let S = { ...DEFAULTS };
 try { S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings') || '{}') }; } catch {}
 delete S.sideStart;
+// the look (Settings > General): graphite is styles.css alone, panel adds theme-panel.css; the canvases take their colour from here
+function applyLook() { document.documentElement.dataset.look = S.look; window.api.look(S.look).catch(() => {}); }
+applyLook();
 const save = () => { try { localStorage.setItem('settings', JSON.stringify(compactBefore ? { ...S, side: compactBefore.side } : S)); } catch {} };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const fetchStore = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -32,6 +35,7 @@ const EL = {
   'Slow motion': 'Slow motion', 'Slow motion: the picture plays faster, the sound as it is, so they meet': 'Slow motion: η εικόνα παίζει πιο γρήγορα, ο ήχος όπως είναι, για να συμπέσουν',
   'The picture at its own speed': 'Η εικόνα στη δική της ταχύτητα', 'The picture ×{k}, the sound as recorded': 'Η εικόνα ×{k}, ο ήχος όπως γράφτηκε',
   'Shot in slow motion: the picture is {r}× longer than its sound. Slow motion makes them meet.': 'Γυρισμένο slow motion: η εικόνα είναι {r}× μεγαλύτερη από τον ήχο. Το Slow motion τα κάνει να συμπέσουν.',
+  'Look': 'Εμφάνιση', 'The look of the app': 'Το στυλ της εφαρμογής',
   'The app': 'Η εφαρμογή', 'The window': 'Το παράθυρο', 'While it plays': 'Όσο παίζει', 'The small bezel': 'Το μικρό bezel', 'Camera RAW': 'Camera RAW',
   'RoarPlay opens as you left it: the window, the side and its tab, the sound, the speed.': 'Το RoarPlay ανοίγει όπως το άφησες: το παράθυρο, η πλευρά και η καρτέλα της, ο ήχος, η ταχύτητα.',
   'Turn the picture 90°': 'Γύρνα την εικόνα 90°', 'Camera RAW: Auto, Full, Half or Low resolution while it plays': 'Camera RAW: αυτόματη, πλήρης, μισή ή χαμηλή ανάλυση ενώ παίζει', 'Auto': 'Auto', 'Blackmagic RAW is decoded by': 'Το Blackmagic RAW αποκωδικοποιείται από', 'The graphics chip (Metal), as DaVinci Resolve does, or the processor. If a clip stutters, try the other.': 'Την κάρτα γραφικών (Metal), όπως το DaVinci Resolve, ή τον επεξεργαστή. Αν ένα κλιπ κολλάει, δοκίμασε το άλλο.', 'Graphics': 'Κάρτα γραφικών', 'Processor': 'Επεξεργαστής', 'Full': 'Full', 'Half': 'Half', 'Low': 'Low',
@@ -747,7 +751,7 @@ function drawWave() {
   for (let x = 0; x < w; x += 2 * dpr) {
     const p = wave[Math.min(wave.length - 1, Math.floor((x / w) * wave.length))];
     const h = Math.max(1, Math.sqrt(p) * mid * 0.95);
-    g.fillStyle = x / w <= played ? '#ff3b30' : 'rgba(255,255,255,.28)';
+    g.fillStyle = x / w <= played ? (S.look === 'panel' ? '#f1f1f2' : '#ff3b30') : 'rgba(255,255,255,.28)';
     g.fillRect(x, mid - h, dpr * 1.2, h * 2);
   }
 }
@@ -1227,7 +1231,7 @@ for (const seg of $$('.seg')) {
     else if (seg.id === 'seqFps') { S.seqFps = +val; }
     else if (seg.id === 'subSize') { S.subSize = val; applySubSize(); }
     else if (seg.id === 'snapWhere') { S.snapWhere = val; if (val === 'folder') window.api.pickFolder().then((f) => { if (f) S.snapDir = f; else S.snapWhere = 'beside'; save(); showSnapDir(); placeLenses(); }); showSnapDir(); }
-    else { S[seg.id] = val; if (seg.id === 'lang') { applyLang(); showUpdate(); } }
+    else { S[seg.id] = val; if (seg.id === 'lang') { applyLang(); showUpdate(); } if (seg.id === 'look') { applyLook(); if (cur) drawWave(); } }
     save(); placeLenses();
   });
 }

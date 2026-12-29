@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('api', {
   reveal: (file) => ipcRenderer.invoke('reveal', file),
   copy: (text) => ipcRenderer.invoke('copy', text),
   fit: (job) => ipcRenderer.invoke('fit', job),
+  look: (name) => ipcRenderer.invoke('look', name),
   compact: (on) => ipcRenderer.invoke('compact', on),
   mini: (on) => ipcRenderer.invoke('mini', on),
   onWantMini: (cb) => ipcRenderer.on('want-mini', () => cb()),
